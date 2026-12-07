@@ -1,0 +1,9 @@
+# String methods perform operations on text strings.
+
+# Example 1: upper() converts all letters to uppercase.
+name = "python"
+print(name.upper())  # PYTHON
+
+# Example 2: replace() substitutes one substring with another.
+message = "I like Java"
+print(message.replace("Java", "Python"))  # I like Python
