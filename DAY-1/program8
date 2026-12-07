@@ -1,0 +1,19 @@
+#task
+#write a python program use while loop
+# initialize a pin number (ex: pin=1234)
+#read apin number from <STDIN>
+#test with input pin and existed pin -->break->success
+# if a 3 attempts are failed - pin is blocked
+
+pin = 1234
+attempts = 0
+while attempts < 3:
+    entered_pin = int(input("Enter PIN: "))
+    if entered_pin == pin:
+        print("Success")
+        break
+    else:
+        attempts += 1
+        print("Incorrect PIN")
+else:
+    print("PIN is blocked")
