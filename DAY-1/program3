@@ -1,0 +1,30 @@
+# membership operators(inputs: collection ->bool)
+# in
+# not in
+# "input_pattern_singleValue" in "input_collection" ->bool
+# |_________________________|
+
+s = '101,raj,sales,pune,1000'
+
+'sales' in s
+
+#sample python program 
+s1 ='40'
+s2 = '60'
+print (s1 + s2)
+print (int(s1) + int(s2))
+print (float(s1) + float(s2))
+print (s1 + 'Rs')
+print (type (int(s1)+ float(s2)))
+
+print(98.5 > 90)
+
+port = 2000
+print(port >3000 and port < 6000)
+print(port < 3000 or port > 6000)
+
+s='101,raj,sales,pune,1000'
+
+'sales' in s
+'product' in s
+'product' not in s
