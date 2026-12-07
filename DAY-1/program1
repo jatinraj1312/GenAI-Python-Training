@@ -1,0 +1,9 @@
+#JATIN M
+#initialization
+pname = 'Laptop'
+pID = 'AD1342'
+pcost = 25000.99
+pstatus = True
+###### #####
+print('product name is: ', pname)
+print('----------------------------')
