@@ -1,0 +1,14 @@
+#Task 1
+#Write a python program:
+#-> Read a port number from <STDIN>
+#-> Test input port number range is 5001-5999
+#              -> initialize app name is CRM
+#  initialize app name is demoApp
+#-> display app name and running port number to monitor
+port = int(input("Enter port number: "))
+if int(port) >5000 and int(port) <6000:
+    app="CRM"
+else:
+    app="demoApp"
+
+print(f"App name: {app}, Running port number: {port}")
