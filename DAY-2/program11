@@ -1,0 +1,41 @@
+# An example of Dictionary implementation in python along with dictionary operations
+
+emp = {'eid':123,'ename':'Raj','edept':'sales'}
+
+print(type(emp))
+
+print(len(emp))
+
+print(emp['eid'])
+print(emp['ename'])
+print(emp['edept'])
+
+for var in emp:
+  print(var) # list of keys
+
+# emp['eid']
+# dictName['Key'] ->Value
+for key in emp:
+  print(emp[key]) # value
+
+for key in emp:
+  print(f'{key} - {emp[key]}')
+
+# How to modifi an existing dict data
+# dictName[oldKey] = UpdateValue
+#
+d={'K1':100,'K2':1.44,'K3':'demoA','K4':True}
+print(d)
+
+d['K2'] = "/etc/networks" # modification
+print(d)
+
+d['K2'] = '/var/log/r1.log' # modification
+d['K5'] = '10.20.30.40'     # adding new data
+print(d)
+
+# To delete nth record from dict
+# dictname.pop(inputKey) ->removedValue
+#
+d.pop('K3')
+print(d)
