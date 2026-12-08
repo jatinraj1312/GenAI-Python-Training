@@ -1,0 +1,60 @@
+# set  - Collection of unordered items
+# ----
+#   |-> is not index based
+#   |-> is not key:value pair
+#   |-> not allows duplicate item
+
+print(type({}))
+
+s = {'K1','K2',10,20,10,10,10,20,10,10,'K1','V1','K2'}
+print(type(s),len(s))
+print(s)
+
+L = ['data1','data2','data2','data2','data3','data3']
+print(len(L))
+
+list(set(L))
+
+s={'D1','D2'}
+s.add('D3') # setname.add(Single)
+s.update(['D4','D5','D3']) # setname.update(collection)
+print(s)
+
+s={'D1',10,20,30,40,50}
+s.remove(10) # 1
+s.discard(30) # 2
+s.pop()
+print(s)
+
+#set operations
+log1 = ['systemd','init','apache2','httpd']
+log2 = ['init','apache2','prometheus','winutils']
+
+set(log1) # typecast to set
+set(log2) # typecast to set
+
+# union            |    <or>  union()
+# intersection     &     <or> intersection()
+# difference       -     <or>  difference()
+# symmetric_difference   ^  <or> symmetric_difference()
+
+S1 = set(log1) # typecast to set
+S2 = set(log2) # typecast to set
+
+S1|S2 # union
+
+print(S1.union(S2))
+# <or>
+print(S2.union(S1))
+
+print(S1.symmetric_difference(S2))
+# <or>
+print(S2.symmetric_difference(S1))
+
+print(S1.difference(S2))
+# <or>
+print(S1-S2)
+
+print(S2.difference(S1))
+# <or>
+print(S2-S1)
