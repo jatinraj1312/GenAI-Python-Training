@@ -1,0 +1,14 @@
+
+# Tuple of Tuple
+
+infra1 = ('Linux','bash','root','16Gb-RAM','i5')
+infra2 = ('OL5','KSH','userA','8Gb-RAM','i3')
+infra3 = ('OL6','TCSH','userB','8Gb-RAM','i7')
+
+infra = (infra1,infra2,infra3)
+print("Tuple of tuple:", infra)
+
+print("Total number of servers in infra:", len(infra))
+
+#we cannot modify it, but we can access it
+print("Accessed element:", infra[1][2]) 
