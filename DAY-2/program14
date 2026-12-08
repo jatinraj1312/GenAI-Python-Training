@@ -1,0 +1,23 @@
+devices = [{'id':'R1','name':'routerA','config':'/etc/f1'},
+           {'id':'R2','name':'routerB','config':'/etc/f2'},
+           {'id':'R3','name':'routerC','config':'/etc/f3'}]
+
+# Q1. determine the devices type
+print(type(devices)) 
+
+
+# Q2. display /etc/f2 file
+print(devices[1]['config'])
+
+
+# Q3. modify  /etc/f3 -> /etc/lib/f3.cfg
+devices[2]['config'] = '/etc/lib/f3.cfg'
+print(devices[2]['config'])
+
+
+# Q4. add new key called device_status - initialize bool value
+for device in devices:
+  device['device_status'] = False
+
+for device in devices:
+  print(device)
