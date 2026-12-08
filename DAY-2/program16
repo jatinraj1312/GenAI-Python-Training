@@ -1,0 +1,18 @@
+# Example of a dictionary printing method using pprint
+
+
+d={}
+d['K1']=[{'K1':['url1','url2','url3','url4'],'K2':{'K1':['D1','D2']}}]
+d['K2']=100
+d['K3']={'K1':{'K1':{'K1':['bash','ksh']}}}
+
+print(d)
+
+import pprint
+pprint.pprint(d)
+
+pprint.pprint(d['K1'])
+pprint.pprint(d['K3'])
+pprint.pprint(d['K2'])
+
+
