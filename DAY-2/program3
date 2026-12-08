@@ -1,0 +1,17 @@
+#tuple example along with basic tuple operations
+
+
+items = ("apple", "banana", "cherry", "date", "elderberry")
+
+# Access items
+print("Tuple:", items)
+print("First item:", items[0])
+print("Last item:", items[-1])
+
+# Basic tuple operations
+print("Length:", len(items))
+print("Is 'cherry' in the tuple?", "cherry" in items)
+print("Count of 'banana':", items.count("banana"))
+print("Index of 'date':", items.index("date"))
+print("First three items:", items[:3])
+print("Tuple after concatenation:", items + ("fig",))
