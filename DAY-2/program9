@@ -1,0 +1,16 @@
+T = ([],[])    # tuple of list
+
+print("A:",len(T)) 
+
+T[0].append('D1')
+T[0].append('D2')
+T[0].append('D3')
+T[0].append('D4')
+T[0].append('D5')
+
+print("B:",len(T)) 
+
+print("Contents of T:", T)
+
+T[0][1] = 'Demo2' # OK
+print("Updated Contents of T:", T)
