@@ -1,0 +1,13 @@
+e1 = {'eid':[101,102,103],
+      'ename':['Mr.A','Mr.B','Mr.C'],
+      'edept':('sales','prod','devops'),
+      'eplace':{'p1':'pune','p2':'bglore','p3':'hyderabad'}}
+print(type(e1))
+
+print(e1['eid'][0])
+print(e1['ename'][0])
+print(e1['edept'][0])
+print(e1['eplace']['p3'])
+#--------- =========
+#    [key][nestedValue]
+#
