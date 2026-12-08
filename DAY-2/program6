@@ -1,0 +1,16 @@
+#import <module>
+#config_files = <module>.fx()
+#config_files = ('/etc/f1', '/etc/f2', '/etc/f3', '/etc/f4')
+#
+#delete 1st index
+#append new config C:\\win32\\f1.cfg
+#modify 0th index /etc/hosts
+
+config_files = ('/etc/f1','/etc/f2','/etc/f3','/etc/f4')
+tv = list(config_files)
+del tv[1]
+tv.append("C:\\win32\\f1.cfg")
+tv[0] = "/etc/hosts"
+
+tv = tuple(tv)
+print("Updated config files:", tv)
