@@ -1,0 +1,21 @@
+# write a python program implementing user input dictionary 
+# check for duplicate key and values
+
+devices = {} # empty dict
+print(f'No.of devices:{len(devices)}')
+
+c = 0
+while(c < 5):
+  K = input('Enter a device ID:')
+  if K in devices:
+    print(f'Sorry the device {K} is already exists')
+    continue
+  else:
+    dname = input('Enter a device name:')
+    devices[K] = dname # adding new data to an existing dict
+
+  c = c + 1
+print(f'\nNo.of devices:{len(devices)}')
+print('List of devices:-')
+for key in devices:
+  print(f'{key} - {devices[key]}')
