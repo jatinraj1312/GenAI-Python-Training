@@ -1,0 +1,16 @@
+# to check some of the methods in dictionary
+
+d = {'a': 1, 'b': 2, 'c': 3}
+
+print(d.keys())
+print(d.values())
+print(d.items())
+
+d.setdefault('d', 4) # setdefault(key, defaultValue)
+print(d)
+
+for var in d:
+    print(var,end=' ')
+
+d.pop('d') # remove the key 'd' from the dictionary
+print(d)
