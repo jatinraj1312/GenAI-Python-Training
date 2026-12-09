@@ -1,0 +1,46 @@
+# Generator
+#  |->Function - returns an iterator
+#              ----------------------// yield
+
+def fA():
+  return 10
+
+def fB():
+  yield 10
+
+print(type(fA),type(fB))
+print('')
+print(type(fA()))
+print(type(fB()))
+
+
+
+def calc():
+  n = 10
+  yield n + 100
+  yield n + 200
+  yield "STDOUT","STDERR"
+  yield "D1","D2","D3"
+
+obj = calc()
+
+for var in obj:
+  print(var)
+
+obj = calc()
+print(list(obj))`
+
+
+# map(function,collection) ->generator
+#     -------- ----------    =========
+# filter(function,collection) ->generator
+#     ----------------------
+print(list(map(lambda a:a+100,[10,20,30,40,50])))
+
+
+print(list(map(lambda a:a >30,[10,20,30,40,50])))
+
+print(list(filter(lambda a:a >30,[10,20,30,40,50])))
+
+
+`
