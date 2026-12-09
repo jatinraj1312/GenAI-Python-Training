@@ -1,0 +1,37 @@
+# 2. list comprehension
+# --------------------------
+# list append operation
+
+L = []
+for var in [10,20,30,40,50]:
+  r = var + 100
+  L.append(r)
+L
+
+
+# [value for iterable]
+#          ---(1)---
+# ---(2)--
+[var+100 for var in [10,20,30,40,50]]
+
+
+
+L = []
+for var in [10,20,30,40,50]:
+  if(var >30):
+    r = var + 100
+    L.append(r)
+  else:
+    r = var + 500
+    L.append(r)
+L
+
+
+# [True block if condition else False block for iterable]
+#                                            ---(1)---
+#             -------(2)----------
+
+[var+100 if var >30 else var+500 for var in [10,20,30,40,50]]
+
+
+
