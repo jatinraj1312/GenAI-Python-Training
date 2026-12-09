@@ -1,0 +1,14 @@
+#Program to understand how function works with return values in Python
+
+L = []
+
+def f1(a):
+  if(a >50):
+    return a+100
+
+for var in [51,52,53,10,20,30]:
+  r = f1(var)
+  L.append(r)
+
+print(L[-3:])
+print(L)
