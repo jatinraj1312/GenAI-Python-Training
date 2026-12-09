@@ -1,0 +1,48 @@
+# Functional programming
+# ---------------------------
+# 1. lambda
+# 2. list comprehension
+# 3. iterator,generator
+# 4. map,filter <== functionalCode
+
+L = []
+def f1(a):
+  return a+100
+
+for var in [10,20,30,40,50]:
+  r = f1(var)
+  L.append(r)
+print(L)
+#-------------------------- procedure style
+print(list(map(lambda a:a+100,[10,20,30,40,50]))) # functionalStyle
+
+
+
+# lambda
+# -----------
+# 1. lambda - python keyword
+# 2. |->unamed function
+# 3. function call with args and return value
+#    ------------------------------------------
+# 4. lambda <list of args>:basicOperation
+#
+def f1(a1,a2):
+  return a1+a2
+f1(10,20) # named function call with args
+
+f2 = lambda a1,a2:a1+a2
+f2(10,20) # unnamed functioncall with args
+
+def f3(a1):
+  return a1 * 0.18
+
+f3(1500)
+
+f4 = lambda a1:a1 *0.18
+f4(1500)
+
+f5 = lambda a:a.upper()
+f5('welcome')
+
+f6 = lambda a1,a2: a1 >a2
+f6(150,45)
