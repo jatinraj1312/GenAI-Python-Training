@@ -1,0 +1,56 @@
+# Decorator Task
+# -------------
+# WebDeveloper -------------> cusA
+# Home AboutUs products Contactus  ---> live
+# |
+# after 3 months
+# Home AboutUs products news Contactus  ---> live
+#                |->P1   |->City1
+#                        |->City2
+# ...
+#
+
+
+# -----------------------------------------
+# BEFORE UPDATE – Original Website
+# -----------------------------------------
+
+class WebDeveloper:
+    def __init__(self, customer):
+        self.customer = customer
+        print(f"Website development started for {self.customer}")
+
+    def live(self):
+        pages = ["Home", "AboutUs", "Products", "ContactUs"]
+        print("Website Pages (Before Update):", pages)
+
+
+# Customer A Website
+cusA = WebDeveloper("Customer A")
+cusA.live()
+
+print("-" * 100)
+
+
+# -----------------------------------------
+# AFTER UPDATE – Website Updated After 3 Months
+# -----------------------------------------
+
+class WebDeveloperUpdated:
+    def __init__(self, customer):
+        self.customer = customer
+        print(f"Website update started for {self.customer} (After 3 Months)")
+
+    def live(self):
+        updated_pages = ["Home", "AboutUs", "Products", "News", "ContactUs"]
+        print("Website Pages (After Update):", updated_pages)
+
+        # News section items
+        news_items = ["P1", "City1", "City2"]
+        print("News Section Items:", news_items)
+
+
+# Customer A Updated Website
+cusA_updated = WebDeveloperUpdated("Customer A")
+cusA_updated.live()
+print("-" * 100)
