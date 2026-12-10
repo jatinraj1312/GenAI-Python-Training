@@ -1,0 +1,13 @@
+# a simple example showing parent class and child class in Python
+
+class product:
+    def display(self):
+        print ("display product details")
+
+class electronic(product):
+    def display(self):
+        print ("display electronic details")
+        super().display() #involving parent class method
+
+cobj=electronic()
+cobj.display()
