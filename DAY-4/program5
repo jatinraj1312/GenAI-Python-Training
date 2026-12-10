@@ -1,0 +1,27 @@
+# Python pre-defined class attributes
+#       ------------------------------
+#       |-> __<name>__
+
+
+class Enrollment:
+  def __init__(self,en,edb,ebg):
+    self.emp_name = en
+    self.emp_DOB = edb
+    self.emp_Bgroup = ebg
+    print('Enrollment is done')
+  def display(self):
+    print(f'Emp name is:{self.emp_name}')
+    print(f'DOB:{self.emp_DOB} BloodGroup:{self.emp_Bgroup}')
+
+obj1 = Enrollment('Arun','1st Jan','A+')
+obj1.display()
+print('\n')
+
+obj2 = Enrollment('Bala','2nd Feb','B+')
+obj2.display()
+print('\n')
+
+obj3 = Enrollment('Chitra','3rd Mar','O+')
+obj3.display()
+print('\n')
+
