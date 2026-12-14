@@ -1,0 +1,49 @@
+# -------------------------------
+# Example 1: Method Overriding
+# -------------------------------
+
+class product:
+    def __init__(self):
+        print("Product object created")
+
+    def display(self):
+        print("Display product details")
+
+
+class electronic(product):
+    def __init__(self):
+        super().__init__()
+        print("Electronic object created")
+
+    def display(self):   # overriding
+        print("Display electronic details")
+        super().display()   # calling parent method
+
+
+print("\n--- Overriding Example ---")
+obj1 = electronic()
+obj1.display()
+
+
+# -------------------------------
+# Example 2: Avoiding Overriding
+# -------------------------------
+
+class product2:
+    def __init__(self):
+        print("Product2 object created")
+
+    def display(self):
+        print("Display product2 details")
+
+
+class electronic2(product2):
+    def __init__(self):
+        super().__init__()
+        print("Electronic2 object created")
+    # No display() here → no overriding
+
+
+print("\n--- No Overriding Example ---")
+obj2 = electronic2()
+obj2.display()

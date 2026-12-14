@@ -1,0 +1,45 @@
+# An example showing implementation of methods in a class using python for student data entry
+
+class Enrollment:
+    name=""
+    dob=""
+    blood_group=""  
+
+    def initialization(self, name, dob, blood_group):
+        self.name = name
+        self.dob = dob
+        self.blood_group = blood_group
+
+    def display_identity(self):
+        print(self.name)
+        print(self.dob)
+
+    def display_blood_group(self):
+        print(self.blood_group)
+
+    def display_details(self):
+        self.display_identity()
+        self.display_blood_group()
+
+
+obj1 = Enrollment()
+obj1.initialization("John Doe", "1998-01-01", "O+")
+obj2 = Enrollment()
+obj2.initialization("Jane Smith", "2000-05-15", "A+")
+
+obj1.display_identity()
+print('\n')
+obj2.display_identity()
+
+print('\n')
+obj3 = Enrollment()
+obj3.initialization("Alice Johnson", "2001-09-10", "B+")
+
+print("\n")
+
+obj1.display_details()
+print('\n')
+obj2.display_details()
+print('\n')
+obj3.display_details()
+print('\n')

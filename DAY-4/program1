@@ -1,0 +1,23 @@
+# An example for class initializatio in python
+
+
+class car:
+	car_name = "Toyota"
+	car_model = "Corolla"
+	car_cost = 25000.00
+	car_number = "ABC-1234"
+	car_manufactured_year = 2022
+	car_mileage = 30.5
+
+print(car.car_name)
+print(car.car_model)
+print(car.car_cost)
+print(car.car_number)
+print(car.car_manufactured_year)
+print(car.car_mileage)
+
+car.car_name="fortuner"
+print(car.car_name)
+
+del car.car_manufactured_year
+print(car)

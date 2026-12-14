@@ -1,0 +1,36 @@
+#An example showing the use of __init__ for initialization and __del__ for deletion in methods using Python classes
+
+class Box:
+	def __init__(self, length, width, height):
+		self.length = length
+		self.width = width
+		self.height = height
+
+	def volume(self):
+		return self.length * self.width * self.height
+
+	def __str__(self):
+		return f"Box({self.length}, {self.width}, {self.height})"
+
+	def display_dimensions(self):
+		print(f"Length: {self.length}, Width: {self.width}, Height: {self.height}")
+
+	def __del__(self):
+		print("Box object deleted")
+
+
+box1 = Box(2, 3, 4)
+box1.display_dimensions()
+print("Volume:", box1.volume())
+print("\n")
+
+box2=Box(10,20,30)
+box2.display_dimensions()
+print("Volume:", box2.volume())
+print("\n")
+
+box3 = Box(5, 5, 5)
+box3.display_dimensions()
+print("Volume:", box3.volume())
+print("\n")
+

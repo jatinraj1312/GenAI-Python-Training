@@ -1,0 +1,49 @@
+# Exception Handling
+# ----------------------
+# 1. Syntax Error - not following python rules
+# 2. Logical Error - following python rules - Exception <===
+
+# try:
+#   <code-monitoring>
+# except <Exception>:
+#   <Handle the error>
+# else:
+#   <there is no error>
+# finally:
+#   <always running>
+# -----------//keywords
+
+
+# Exception Handling Demo
+# -----------------------
+
+print("Test-1")
+print("Test-2")
+print("Test-3")
+
+var = 120
+
+# -------- First Try Block --------
+try:
+    print(var)   # corrected VAR → var
+except Exception as eobj:
+    print(eobj)
+else:
+    print(var + 100)
+finally:
+    print(f'Var value is: {var}')
+
+print("Test-4")
+print("Test-5")
+
+# -------- Second Try Block --------
+try:
+    fobj = open('example.txt', 'r')   # corrected: using a valid file name
+except Exception as eobj:
+    print(eobj)
+else:
+    for line in fobj:   # generator
+        print(line)
+    fobj.close()
+
+print("End of the line")

@@ -1,0 +1,24 @@
+"""A decorator is a function that adds behavior to another function.
+
+The @ decorator_name syntax applies the decorator to the function below it.
+It is a convenient alternative to writing: greet = add_message(greet)
+"""
+
+
+def add_message(function):
+	"""Return a new function that prints a message before calling function."""
+
+	def wrapper():
+		print("The decorator runs before the original function.")
+		function()
+
+	return wrapper
+
+
+@add_message  # This is where the decorator is used.
+def greet():
+	print("Hello!")
+
+
+# Calling greet() actually calls the wrapper created by add_message.
+greet()
