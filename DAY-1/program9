@@ -1,0 +1,8 @@
+#given string s= '123456789'
+# calculate sum of the s values or sum of the digits
+s = '123456789'
+t=0
+for var in s:
+    t= t+ int (var)
+else:
+    print(f"Sum of digits: {t}")

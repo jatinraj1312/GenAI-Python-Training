@@ -1,0 +1,10 @@
+# bytes - python 3.x
+# ------
+#   |-> Collection of ASCII code
+#   |-> immutable ; index; slicing
+#   |-> b''  Vs  ''
+#       ---
+v = b'Abc'
+print(type(v))
+print(v[0])
+print(v[-1])

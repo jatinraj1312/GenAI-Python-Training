@@ -1,0 +1,18 @@
+#Task
+#Write a python progarm
+# read a login name from <STDIN>
+#test - input login user is root <or> admin
+#--> read a port Number and initiate app details
+#-->previous code
+# display message your not admin if login user name is not matched
+
+login_user = input("Enter login user: ")
+if login_user != "admin":
+    print("You are not admin")
+else:
+    port = int(input("Enter port number: "))
+    if port > 5000 and port < 6000:
+        app = "CRM"
+    else:
+        app = "demoApp"
+    print(f"App name: {app}, Running port number: {port}")

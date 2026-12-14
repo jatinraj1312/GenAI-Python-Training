@@ -1,0 +1,26 @@
+#task
+#write a python program:
+##read a shell name from <STDIN>
+#test input shell name is bash-initialie shell profile details
+#  -->initialize config filename /etc/bashrc
+#test input shell name is ksh-initialize shell profile file /etc/kshrc
+# test input shell name is csh-initialize shell profile file /etc/cshrc
+#|
+#default shell name is /bin/nologin profile file /etc/profile
+#
+#display- shell name and profile name
+# Read shell name from STDIN
+shell_name = input("Enter shell name: ")
+if(shell_name == "bash"):
+    profile_file = "/etc/bashrc"
+elif(shell_name == "ksh"):
+    profile_file = "/etc/kshrc"
+elif(shell_name == "csh"):
+    profile_file = "/etc/cshrc"
+else:
+    shell_name = "/bin/nologin"
+    profile_file = "/etc/profile"
+
+# Display shell name and profile name
+print(f"Shell Name: {shell_name}")    
+print(f"Profile Name: {profile_file}")

@@ -1,0 +1,19 @@
+#testing Conditional statements in python
+if (True):
+    print ( "This is trueblock-1")
+    print ( "This is trueblock-2")
+    print ( "This is trueblock-3")
+
+print ('next sesssion')
+
+if (input("")):
+    print ("yes")
+else:
+    print ("no")
+
+
+n= input('Enter a value: ')
+if (n):
+    print ("You entered a value")
+else:
+    print ("You did not enter a value")

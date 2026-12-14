@@ -1,0 +1,18 @@
+#write a python program:
+# read a productName, productID, Cost and dispatch status from <STDIN>
+# use print() - display product details to monitor
+# note: Keep interactive input 
+pname= input('Enter product name: ')
+pID= input('Enter product ID: ')
+pcost= float(input('Enter product cost: '))
+pstatus= input('Enter dispatch status (True/False): ') == 'True'
+
+print('----------------------------')
+print('product name is: ', pname)
+print('----------------------------')
+print (f'{pname} product ID is: ', pID)
+print('----------------------------')
+print (f' {pname} cost is: ', pcost )
+print('----------------------------')
+print (f'{pname} dispatch status: {pstatus}')
+print('----------------------------')

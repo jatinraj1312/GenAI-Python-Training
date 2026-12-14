@@ -1,0 +1,17 @@
+#task
+#read a vn value from <STDIN>
+# test- input n value is numericvaln string -->type cast to int
+#                                           -->do simple arithmetic
+#                                           --> display result
+#                            --> NOT numerical String
+#                --> input string is not number type
+# isdigit()
+# -----------//method
+
+n = input("Enter a value: ")
+if n.isdigit():
+    n = int(n)
+    result = n * 100
+    print("Result:", result)
+else:
+    print(f"{n} is not a numeric value.")
