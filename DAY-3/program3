@@ -1,0 +1,40 @@
+#Program to understand how function works in Python
+#program using global variable and local variable
+def f1():
+    global app,port
+    app= 'fastapi'
+    port = 8000
+
+def f2():
+    print('From f2 block:')
+    print(f'App name {app} port:{port}')
+
+def f3():
+  print(f'running port number:{port}')
+
+f1()
+f2()
+f3()    
+
+
+
+def fx():
+  myApp = 'Flast-CRM'
+  return myApp
+
+rv = fx()
+print(rv)
+
+
+def fx():
+  v = 10
+print(fx())
+
+
+print(fx() == None)
+
+
+def fx():
+  return "D1","D2"
+fx()
+print(fx())

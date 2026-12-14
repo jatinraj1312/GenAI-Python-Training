@@ -1,0 +1,19 @@
+def fx(a):
+  if(a >100 and a<200):
+    return a+100
+  elif(a >500 and a <600):
+    return a+500
+  else:
+    return a+1000
+
+  f7 = lambda a1:fx(a1) # like nested function call
+
+ f7(150)
+
+
+import math
+def fy(a):
+  return math.sin(a)
+f7(30)
+ 
+
