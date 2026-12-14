@@ -14,6 +14,16 @@ Firstfolio is an operations workspace for turning HR spreadsheets into downloada
 
 Use CPython **3.11 or newer**. The tested version and the version selected for hosting are 3.13.17. Run the commands from this project's root directory.
 
+**Easy setup with Conda (Windows, macOS, or Linux):** extract the project ZIP or clone the full repository. Open a Conda-enabled terminal (for example, Miniforge Prompt) in the folder containing [environment.yml](environment.yml) and [requirements.txt](requirements.txt). The environment file installs Python 3.13 and uses the project's pinned dependencies.
+
+```shell
+conda env create -f environment.yml
+conda activate firstfolio
+python run.py
+```
+
+Open **http://127.0.0.1:5000**. Create the environment only once; on later runs, just activate it and start the app. No `.env` file, password, or database setup is required for local use. Without Conda, use one of the alternatives below.
+
 **Windows PowerShell** (no activation or execution-policy change required):
 
 ```powershell
