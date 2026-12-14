@@ -1,0 +1,19 @@
+records = ('101,raj,sales,pune,1000','102,tom,HR,bglore,2000',
+           '103,leo,prod,mumbai,3000','104,shan,sales,hyd,4000',
+           '105,bibu,prod,chennai,5000')
+
+#  Given tuple
+#  |->Iterate a given tuple
+#  |->Display Emp name in Title case
+#  |->Display Emp working City in Uppercase
+#  |->Calculate Sum of emp's cost and display total cost at the end
+
+total_cost = 0
+
+for record in records:
+    emp_id, name, dept, city, cost = record.split(',')
+    print("Employee Name:", name.title())
+    print("Working City:", city.upper())
+    total_cost += int(cost)
+
+print("Total Cost:", total_cost)

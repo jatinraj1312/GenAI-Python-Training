@@ -1,0 +1,30 @@
+#task
+#write a python program:
+#Create an empty list and display no. of items using len()-->0
+#use - while loop- limit is 5
+#     -read a device name from <STDIN>
+#     -append/add input device name to an existing list
+#display no. of items -->5
+#using for loop- display all device names in the list one by one
+#Modify the code in such a way that if there is any repetition in the list there should be a pop up message showing item repetition using modify keyword
+
+devices = []
+print("Number of items:", len(devices))
+
+i = 0
+while i < 5:
+    device = input("Enter device name: ")
+    if device in devices:
+        print("Item repetition:", device)
+        print("Modify the input to avoid repetition.")
+        continue
+    else:
+        devices.append(device)
+        i += 1
+
+print("Number of items:", len(devices))
+print("The list of devices are: ")
+
+
+for device in devices:
+    print(device)

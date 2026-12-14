@@ -1,0 +1,40 @@
+#list of list ---> [[],[],[],[],.....,[]]
+#list of tuple ---> [(),(),(),(),.....,()]
+
+#tuple of List ---> ([],[],[],[],.....,[])
+#tuple of tuple ---> ((),(),(),(),.....,())
+#-----------------//MD
+#list []
+#tuple ()
+
+infra1 = ['Linux','bash','root','16Gb-RAM','i5']
+infra2 = ['OL5','KSH','userA','8Gb-RAM','i3']
+infra3 = ['OL6','TCSH','userB','8Gb-RAM','i7']
+## Vs
+infra = [ infra1,infra2,infra3] # List of List
+print("List of List:", infra)
+
+print(infra[0])
+print(infra[0][0])
+print(infra[0][1])
+print(infra[0][2])
+print(infra[0][-1])
+
+#increase OL5 server to 16Gb-RAM
+infra2[3] = '16Gb-RAM'
+print("Updated OL5 server:", infra2)
+
+#add 550GB SSD to OL6 server
+infra3.append('550GB-SSD')
+print("Updated OL6 server:", infra3)
+
+#add new DEB15 Linux server details to an existing infra server
+# ex: ['DEB15','/bin/bash','admin','16Gb-RAM','i7','systemD']
+# -----------------------------------------------------------
+# using infra variable
+infra4 = ['DEB15','/bin/bash','admin','16Gb-RAM','i7', 'system']
+infra.append(infra4)
+print("Updated List of List:", infra)
+
+print("Total number of servers in infra:", len(infra))
+

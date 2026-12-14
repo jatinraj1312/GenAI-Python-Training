@@ -1,0 +1,16 @@
+#Use of multiple initialization for employee information
+#The program reads employee details (name, age, department) from the user and stores them in a list.
+
+
+employees = []
+
+count = int(input("Enter the number of employees: "))
+for _ in range(count):
+	name, age, department = input(
+		"Enter name, age, and department separated by commas: "
+	).split(",")
+	employees.append([name.strip(), int(age.strip()), department.strip()])
+
+print("Employee information:")
+for employee in employees:
+	print(employee)

@@ -1,0 +1,16 @@
+# Python list methods example
+
+fruits = ["apple", "banana", "cherry"]
+
+fruits.append("orange")      
+fruits.insert(0, "mango")    
+fruits.remove("banana")       
+removed_item = fruits.pop()                
+
+print("Final list:", fruits)
+print("Removed item:", removed_item)
+
+fruits_copy = fruits.copy()    
+fruits.clear()                
+print("Cleared list:", fruits)
+print("Copied list:", fruits_copy)

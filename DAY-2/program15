@@ -1,0 +1,47 @@
+# [Instance Host Examples]
+# -OS name
+# -vm.cfg
+# -IP address
+# -portnumber
+
+#list of dictionaries
+
+hosts = [
+	{
+		"OS name": "Ubuntu",
+		"vm.cfg": "ubuntu-vm.cfg",
+		"IP address": "192.168.1.10",
+		"portnumber": 7622,
+	},
+	{
+		"OS name": "Windows",
+		"vm.cfg": "windows-vm.cfg",
+		"IP address": "192.168.1.11",
+		"portnumber": 3389,
+	},
+]
+
+print("List of dictionaries:", hosts)
+
+hosts.append({'OS name': 'macOS', 'vm.cfg': 'macos-vm.cfg', 'IP address': '192.168.1.12', 'portnumber': 5522})
+print("Updated list of dictionaries:", hosts)
+
+# Dictionary of lists
+hosts_by_attribute = {
+	"OS name": [host["OS name"] for host in hosts],
+	"vm.cfg": [host["vm.cfg"] for host in hosts],
+	"IP address": [host["IP address"] for host in hosts],
+	"portnumber": [host["portnumber"] for host in hosts],
+}
+
+print("Dictionary of lists:", hosts_by_attribute)
+
+
+#dictionary inside a dictionhosts = {}
+hosts={}
+
+hosts['VM1']={'os': 'RHL5', 'config': 'vm.cfg', 'IP': '10.20.30.40', 'port': 9091}
+hosts['VM2']={'os': 'RHL6', 'config': 'vm.cfg', 'IP': '10.20.30.50', 'port': 9092}
+hosts['VM3']={'os': 'RHL9', 'config': 'vm.cfg', 'IP': '10.20.30.60', 'port': 9093}
+
+print("Dictionary inside a dictionary:", hosts)
