@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% set section = 'Confirm action' %}
+{% block content %}<section class="panel focus-card"><span class="tile">{{ icon('info') }}</span><p class="kicker">Batch {{ key.hex[:8] }}</p><h1>Confirm action</h1><p>{{ message }}</p>
+<form class="actions" method="post" action="{{ url_for('web.' ~ action,key=key) }}">{{ csrf() }}<input type="hidden" name="confirmed" value="yes">{% if revision is defined %}<input type="hidden" name="revision" value="{{ revision }}">{% endif %}<button class="btn">Confirm</button><a class="btn quiet" href="{{ url_for('web.review',key=key) }}">Cancel</a></form></section>{% endblock %}

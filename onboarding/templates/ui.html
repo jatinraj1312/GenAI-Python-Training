@@ -1,0 +1,47 @@
+{% macro icon(name) -%}
+<svg class="icon" aria-hidden="true" focusable="false"><use href="{{ url_for('static', filename='icons.svg') }}#{{ name }}"></use></svg>
+{%- endmacro %}
+{% macro csrf() -%}<input type="hidden" name="csrf" value="{{ session.csrf }}">{%- endmacro %}
+{% macro discard_form(key) -%}
+<form action="{{ url_for('web.discard', key=key) }}" method="post" data-confirm="Remove this job and all its downloads? This cannot be undone.">{{ csrf() }}
+  <button class="text-btn danger" type="submit">Delete batch and start over</button>
+</form>
+{%- endmacro %}
+
+{% macro brand() -%}<a href="{{ url_for('web.home') }}" class="brand"><span>{{ icon('brand') }}</span>Firstfolio</a>{%- endmacro %}
+
+{% macro navigation(section) -%}
+{% for group, links in [('Workspace',[('Overview','overview','web.home'),('Analytics','trend','analytics.dashboard'),('Batch library','folder','workspace.library'),('New batch','plus','web.new_job'),('Activity inbox','bell','workspace.inbox')]),('Tools',[('Resource center','book','workspace.resources'),('Session settings','tune','workspace.settings')])] %}
+<div class="nav-group"><p>{{ group }}</p>{% for label, glyph, endpoint in links %}
+<a href="{{ url_for(endpoint) }}" {% if section == label %}aria-current="page"{% elif label=='Batch library' and section in ['Validation review','Batch results','Confirm action'] %}aria-current="location"{% endif %}>{{ icon(glyph) }}{{ label }}</a>
+{% endfor %}</div>{% endfor %}
+{%- endmacro %}
+
+{% macro heading(kicker, title, description) -%}
+<header class="page-head"><div><p class="kicker">{{ kicker }}</p><h1>{{ title }}</h1><p class="intro">{{ description }}</p></div>
+{% if caller is defined %}<div class="actions">{{ caller() }}</div>{% endif %}</header>
+{%- endmacro %}
+
+{% macro metric(label, number, glyph, foot, tone='') -%}
+<div class="metric {{ tone }}"><div class="metric-label">{{ label }} {{ icon(glyph) }}</div><strong>{{ number }}</strong><small>{{ foot }}</small></div>
+{%- endmacro %}
+
+{% macro empty(glyph, title, text) -%}
+<div class="empty"><span class="empty-icon">{{ icon(glyph) }}</span><div><h3>{{ title }}</h3><p>{{ text }}</p>{% if caller is defined %}{{ caller() }}{% endif %}</div></div>
+{%- endmacro %}
+
+{% macro badge(state, label) -%}<span class="badge s-{{ state }}"><i aria-hidden="true"></i>{{ label }}</span>{%- endmacro %}
+
+{% macro batch_table(rows) -%}
+<div class="scroll" tabindex="0" role="region" aria-label="Batch list"><table><thead><tr><th>Spreadsheet</th><th>Status</th><th>Records</th><th>Last activity</th><th><span class="sr">Action</span></th></tr></thead><tbody>
+{% for b in rows %}<tr><td><a class="filename" href="{{ url_for('web.review',key=b.key) }}">{{ icon('grid') }}<span>{{ b.filename }}<small>{{ b.key.hex[:8] }}</small></span></a></td><td>{{ badge(b.status,b.label) }}</td><td>{{ b.valid + b.invalid }}</td><td class="nowrap">{{ b.updated_ns|utc_time }}</td><td><a class="table-link" href="{{ url_for('web.review',key=b.key) }}" aria-label="Open batch {{ b.filename }}">Open {{ icon('chevron') }}</a></td></tr>{% endfor %}
+</tbody></table></div>
+{%- endmacro %}
+
+{% macro pager(endpoint, page, pages, params) -%}
+{% if pages > 1 %}<nav class="pager" aria-label="Pages">{% if page>1 %}<a class="btn quiet small" href="{{ url_for(endpoint, page=page-1, **params) }}">Previous</a>{% endif %}<span>Page {{ page }} of {{ pages }}</span>{% if page<pages %}<a class="btn quiet small" href="{{ url_for(endpoint, page=page+1, **params) }}">Next</a>{% endif %}</nav>{% endif %}
+{%- endmacro %}
+
+{% macro resource(kind, glyph, label, description) -%}
+<a class="resource" href="{{ url_for('web.sample',kind=kind) }}"><span class="tile">{{ icon(glyph) }}</span><span><b>{{ label }}</b><small>{{ description }}</small></span>{{ icon('down') }}</a>
+{%- endmacro %}

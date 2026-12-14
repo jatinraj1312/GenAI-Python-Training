@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% from "ui.html" import discard_form with context %}
+{% block content %}
+{% call heading('Batch ' ~ key.hex[:8],'Validation review',filename ~ ' / Review the roster and letter before generating documents.') %}
+<form id="generation-form" method="post" action="{{ url_for('web.process',key=key) }}" data-confirm="Generate {{ report.valid_records }} letters and exclude {{ report.invalid_records }} invalid rows?" data-busy="Generating and packaging files...">{{ csrf() }}<input type="hidden" name="revision" value="{{ revision }}"><button class="btn" {% if started or not report.valid_records %}disabled{% endif %}>Generate documents {{ icon('arrow') }}</button><a id="draft-reminder" hidden href="#letter-proof">Save or discard your letter edits first</a><span class="busy" hidden role="status"></span></form>{% endcall %}
+<div class="workflow-strip" aria-label="Batch workflow"><span>01 &nbsp; Prepare</span><strong aria-current="step">02 &nbsp; Review</strong><span>03 &nbsp; Download</span></div>
+{% if started %}<p class="notice warn">Generation has already started. Refresh for results. If interrupted, start a new batch.</p>{% endif %}
+<section class="metrics" aria-label="Validation counts">{{ metric('Employee records',report.total_records,'grid','Nonblank source rows') }}{{ metric('Eligible',report.valid_records,'check','Included in generation','green') }}{{ metric('Invalid',report.invalid_records,'info','Excluded from generation','amber') }}{{ metric('Blank rows',report.blank_rows_skipped,'stack','Skipped during validation') }}</section>
+{% for warning in report.warnings %}<p class="notice warn">{{ icon('info') }}{{ warning }}</p>{% endfor %}
+<section class="panel"><div class="panel-top"><div><p class="kicker">Row inspection</p><h2>Employee records</h2></div>
+<nav class="tabs" aria-label="Employee status filter"><a {% if not invalid_only %}aria-current="true"{% endif %} href="{{ url_for('web.review',key=key) }}">All rows</a><a {% if invalid_only %}aria-current="true"{% endif %} href="{{ url_for('web.review',key=key,filter='invalid') }}">Invalid only</a></nav></div>
+{% if rows %}<div class="scroll" tabindex="0" role="region" aria-label="Employee data, scroll for all fields"><table><thead><tr><th>Row</th><th>Status</th>{% for field in fields %}<th>{{ field|replace('_',' ')|title }}</th>{% endfor %}</tr></thead><tbody>
+{% for row in rows %}<tr><th>{{ row.number }}</th><td>{{ badge('invalid','Invalid') if row.errors else badge('complete','Valid') }}</td>{% for field in fields %}<td>{{ row.values[field] or '—' }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+{% else %}{{ empty('grid','No invalid rows' if invalid_only else 'No employee records','Switch filters or upload a corrected spreadsheet in a new batch.') }}{% endif %}
+{{ pager('web.review',page,pages,dict(key=key,filter='invalid' if invalid_only else 'all')) }}
+{% if report.errors %}<details class="disclosure" open><summary>Field corrections &middot; {{ report.invalid_records }} invalid rows in this batch</summary><p>{{ report.duplicate_records }} rows share conflicting IDs. Correct the source spreadsheet or continue with eligible records only. Details below follow the current page.</p>
+<div class="scroll corrections" tabindex="0" role="region" aria-label="Field-level corrections"><table><thead><tr><th>Row</th><th>Field</th><th>Correction</th></tr></thead><tbody>{% for row in rows if row.errors %}{% for field,msg in row.errors.items() %}<tr><th>{{ row.number }}</th><td>{{ field }}</td><td>{{ msg }}</td></tr>{% endfor %}{% else %}<tr><td colspan="3">No corrections on this page.</td></tr>{% endfor %}</tbody></table></div></details>{% endif %}</section>
+<div class="layout"><section class="panel" id="letter-proof"><div class="panel-head"><span class="tile">{{ icon('file') }}</span><div><h2>Personalized preview</h2><p>First eligible employee &middot; saved letter content</p></div></div>{% if preview is not none %}<pre>{{ preview }}</pre>{% else %}<p>No eligible employee is available for a preview.</p>{% endif %}
+{% if not started %}<details class="disclosure" {% if edit_error %}open{% endif %}><summary>Edit welcome letter</summary>
+<form id="letter-edit" method="post" class="stack" data-busy="Saving letter..." action="{{ url_for('web.edit_letter',key=key,filter='invalid' if invalid_only else 'all',page=page) }}">
+{{ csrf() }}<input type="hidden" name="revision" value="{{ revision }}">
+{% if edit_error %}<p role="alert" class="notice bad">{{ edit_error }}</p>{% endif %}
+<label for="review-letter">Batch template</label><textarea id="review-letter" name="template" required rows="8">
+{{ letter }}</textarea><template id="saved-letter">{{ saved_letter }}</template>
+<noscript><p>Save your changes before generating. Only the saved preview above is used.</p></noscript>
+<div class="actions"><button class="btn quiet">Save letter</button><button type="button" class="text-btn" id="discard-letter" hidden>Discard edits</button><span id="draft-status" class="caption" role="status"></span><span class="busy" hidden role="status"></span></div></form></details>{% endif %}</section>
+<section class="panel"><p class="kicker">Batch controls</p><h2>{{ report.valid_records }} eligible employees</h2><p>Only eligible employees will receive a letter. Dates are normalized to ISO and slash dates are read day first.</p><a href="{{ url_for('web.new_job') }}">Upload a corrected roster {{ icon('chevron') }}</a><div class="rule">{{ discard_form(key) }}</div></section></div>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block assets %}<link rel="stylesheet" href="{{ url_for('static',filename='analytics.css') }}">
+{% if plot %}<script defer src="{{ url_for('static',filename='vendor/chart.umd.min.js') }}"></script>{% endif %}
+<script defer src="{{ url_for('static',filename='analytics.js') }}"></script>{% endblock %}
+{% block content %}
+{% call heading('Reporting studio','Onboarding analytics','Validation activity and published letters, counted when each event actually occurred.') %}
+<a class="btn quiet" data-report-link href="{{ url_for('analytics.dashboard',page=page if pages>1 else none,bucket=selected,_anchor='bucket-detail' if selected is not none else none,**nav_query) }}">Refresh</a>
+<a class="btn quiet" href="{{ url_for('analytics.export',fmt='csv',**query) }}">{{ icon('down') }} CSV</a>
+<a class="btn" href="{{ url_for('analytics.export',fmt='xlsx',**query) }}">{{ icon('down') }} Excel report</a>{% endcall %}
+<section class="panel"><form class="filters analytics-filters" id="report-filters" method="get" action="{{ url_for('analytics.dashboard') }}" data-busy="Calculating report...">
+<input type="hidden" name="metric" value="{{ chart_key }}">
+<label>Date range<select name="range" id="report-range">{% for k,v in [('today','Today'),('7d','Last 7 days'),('30d','Last 30 days'),('365d','Last 365 days'),('custom','Custom dates')] %}<option value="{{ k }}" {{ 'selected' if window.preset==k }}>{{ v }}</option>{% endfor %}</select></label>
+<label class="date-field">From (UTC)<input type="date" name="start" value="{{ window.start }}" required></label>
+<label class="date-field">Through (UTC)<input type="date" name="end" value="{{ window.end }}" required></label>
+<label>Interval<select name="grain">{% for g in grains %}<option {{ 'selected' if window.grain==g }} value="{{ g }}">{{ g|title }}</option>{% endfor %}</select></label>
+<label>Roster format<select name="format">{% for v in ['all','csv','xlsx'] %}<option value="{{ v }}" {{ 'selected' if window.fmt==v }}>{{ 'All formats' if v=='all' else v|upper }}</option>{% endfor %}</select></label>
+<label>Compare with<select name="compare"><option value="previous" {{ 'selected' if window.compare }}>Previous period</option><option value="off" {{ 'selected' if not window.compare }}>No comparison</option></select></label><button class="btn quiet">Apply filters</button>
+<span class="busy" hidden role="status"></span></form>
+<div class="report-tools"><small>All times UTC &middot; Updated {{ report.as_of[11:19] }}</small>
+<form class="actions" id="saved-view" method="post" action="{{ url_for('analytics.saved_view') }}">{{ csrf() }}
+{% for k,v in nav_query.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+{% if session.analytics_view %}<a href="{{ url_for('analytics.dashboard',**session.analytics_view) }}">Open saved view</a>{% endif %}
+<button type="submit" class="text-btn" name="action" value="save" title="Save the applied filters and chart metric in this session">{{ 'Update saved view' if session.analytics_view else 'Save this view' }}</button>
+{% if session.analytics_view %}<button class="text-btn" name="action" value="clear">Forget saved view</button>{% endif %}</form></div></section>
+<section class="metrics" aria-label="Period indicators">{% for m in report.metrics %}<div class="metric"><div class="metric-label">{{ m.title }}</div><strong>{{ m.value if m.value is not none else '—' }}</strong><small>{% if window.compare %}Previous: {{ m.previous if m.previous is not none else 'unavailable' }} &middot; {% endif %}{{ m.trend }}{% if m.percent is not none %} {{ m.percent|abs }}%{% endif %}</small></div>{% endfor %}</section>
+{% if report.current.coverage!='complete' or (report.previous and report.previous.coverage!='complete') %}<div class="notice warn">{{ icon('info') }}<span>Coverage is incomplete for at least one selected period. Available counts are shown; missing history is not treated as zero growth.</span></div>{% endif %}
+<section class="panel"><div class="panel-top"><div><p class="kicker">Volume over time</p><h2>Processing trend</h2><p class="caption">{{ window.start }} through {{ window.end }} &middot; {{ report.interval|title }} intervals &middot; {{ 'All formats' if window.fmt=='all' else window.fmt|upper }}</p></div>
+{% if plot %}<label id="metric-control" hidden>Chart metric<select id="chart-metric">{% for m in report.metrics %}<option value="{{ m.key }}" {{ 'selected' if m.key==chart_key }}>{{ m.title }}</option>{% endfor %}</select></label>{% endif %}</div>
+{% if plot %}
+<div class="plot" id="trend-plot" hidden><canvas id="trend-canvas" role="img" aria-label="Event totals by UTC interval. The same values and drill-down links are in the interval table below."></canvas></div>
+<p id="chart-status" role="status" class="caption">Exact figures are available in the interval table below.</p>
+<script id="report-series" type="application/json">{{ plot|tojson }}</script>
+{% else %}{% call empty('trend','No activity to plot','No validation or publication events were recorded in either selected period.') %}<a href="{{ url_for('web.new_job') }}">Prepare a batch</a> &middot; <a href="{{ url_for('analytics.dashboard') }}">Reset filters</a>{% endcall %}{% endif %}
+{% set counts = report.current['values'] %}
+{% if plot and (not counts or not (counts.batches or counts.published)) %}<p class="notice">No recorded events for the current period. The chart includes recorded comparison activity.</p>{% endif %}
+</section>
+<div class="dashboard-grid"><section class="panel"><p class="kicker">Calculated observations</p><h2>Operational signals</h2><ul class="guide">
+{% if counts and counts.records %}<li>Invalid records: {{ counts.invalid }} of {{ counts.records }} ({{ (100*counts.invalid/counts.records)|round(1) }}%). Blank rows skipped: {{ counts.blank }}.</li>{% else %}<li>No observed nonblank records to calculate an invalid-row rate.</li>{% endif %}
+{% if counts and counts.published %}<li>Published batches: {{ counts.published }}. Letters written: {{ counts.letters }}. Partial or failed batches: {{ counts.issues }}.</li>{% else %}<li>No publication events observed for this selection.</li>{% endif %}</ul></section>
+<section class="panel"><p class="kicker">Reporting contract</p><h2>What is counted</h2><p>Rows count at validation. Letters count at publication, even on a later day. Repeated downloads do not add activity. Explicitly deleted live batches are excluded.</p><p>{% if report.history_days %}Natural expiry retains count-only history for up to {{ report.history_days }} days.{% else %}History is disabled; only unexpired batches contribute.{% endif %} Coverage boundary: {{ report.coverage_start[:16]|replace('T',' ') }} UTC. Comparisons align the preceding {{ window.days }} day(s) to the same elapsed time.</p></section></div>
+{% if selected is not none %}{% set point=report.buckets[selected] %}<section id="bucket-detail" class="panel"><div class="panel-top"><div><p class="kicker">Interval detail</p><h2>{{ point.label }} UTC</h2></div><a data-report-link href="{{ url_for('analytics.dashboard',page=page,**nav_query) }}#intervals">Close detail</a></div>
+<p>Open the contributing batches still available in the selected or comparison interval. Expired events remain counts only.</p>
+{% if details %}<div class="scroll" tabindex="0" role="region" aria-label="Available contributing batches"><table><thead><tr><th>Batch</th><th>Period</th><th>Event</th><th>Time</th><th>Records</th><th>Letters</th></tr></thead><tbody>{% for d in details %}<tr><td><a href="{{ url_for('web.review',key=d.key) }}">{{ d.key.hex[:8] }}</a></td><td>{{ d.period }}</td><td>{{ d.event }}</td><td>{{ d.time }}</td><td>{{ d.records }}</td><td>{{ d.letters }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p>No live batch links for this interval.</p>{% endif %}</section>{% endif %}
+<section class="panel" id="intervals"><div class="panel-top"><div><p class="kicker">Chart data</p><h2>Interval breakdown</h2></div>{% if intervals %}<small>{{ offset+1 }}&ndash;{{ offset+intervals|length }} of {{ report.buckets|length }} intervals</small>{% endif %}</div>
+<div class="scroll interval-table" tabindex="0" role="region" aria-label="Chart data and interval drill-down"><table><thead><tr><th>Interval start (UTC)</th><th>Records</th><th>Letters</th><th>Invalid</th><th>Batches</th><th>Coverage</th></tr></thead><tbody>{% for b in intervals %}<tr><th><a class="interval-link" data-report-link href="{{ url_for('analytics.dashboard',bucket=offset+loop.index0,**nav_query) }}#bucket-detail">{{ b.label }}</a>{% if b.previous %}<small>Prev: {{ b.previous.start[:16]|replace('T',' ') }}</small>{% endif %}</th>{% for k in ['records','letters','invalid','batches'] %}<td>{{ b.current['values'][k] if b.current['values'] is not none else '—' }}{% if b.previous %}<small>Prev: {{ b.previous['values'][k] if b.previous['values'] is not none else '—' }}</small>{% endif %}</td>{% endfor %}<td>{{ b.current.coverage|title }}{% if b.previous %}<small>Prev: {{ b.previous.coverage }}</small>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{{ pager('analytics.dashboard',page,pages,dict(nav_query,_anchor='intervals')) }}</section>
+{% endblock %}

@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% set section = 'Sign in' %}
+{% block content %}<section class="panel focus-card"><span class="tile">{{ icon('lock') }}</span><p class="kicker">Protected workspace</p><h1>Sign in to Firstfolio</h1><p>Enter the workspace password provided by your operator.</p>
+{% if error %}<p class="notice bad" role="alert">{{ error }}</p>{% endif %}
+<form class="stack" method="post">{{ csrf() }}<label for="password">Workspace password<input id="password" type="password" name="password" autocomplete="current-password" required></label><button class="btn">Enter workspace {{ icon('arrow') }}</button></form></section>{% endblock %}

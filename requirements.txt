@@ -1,0 +1,12 @@
+# Application, bounded XML input, and native Excel analytics exports.
+# Chart.js is vendored locally; SQLite is included with CPython.
+Flask==3.1.3
+Werkzeug==3.1.9
+openpyxl==3.1.5
+defusedxml==0.7.1
+
+# Test suite
+pytest==9.2.0
+
+# Production WSGI server (Unix only)
+gunicorn==27.0.1; sys_platform != "win32"

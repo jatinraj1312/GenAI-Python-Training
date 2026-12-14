@@ -1,0 +1,9 @@
+.analytics-filters{gap:10px 14px}.analytics-filters label{min-width:100px}
+.report-tools{display:flex;align-items:center;justify-content:space-between;gap:8px 18px;flex-wrap:wrap;border-top:1px solid var(--faint);margin-top:14px;padding-top:9px}
+.report-tools .actions{gap:4px 14px;font-size:.85rem}.plot{position:relative;width:100%;height:clamp(245px,31vw,370px);min-width:0}
+.plot canvas{max-width:100%}
+#metric-control{max-width:185px}#chart-status{margin:8px 0 0}.interval-table{max-height:28rem}
+.interval-table thead th{position:sticky;top:0;z-index:1}.interval-link{white-space:nowrap}
+.interval-table small{display:block;font-size:.73rem;font-weight:400}
+#bucket-detail,#intervals,#letter-proof{scroll-margin-top:80px}
+@media(max-width:680px){.analytics-filters label{min-width:0}.plot{height:245px}#metric-control{width:100%;max-width:none}}

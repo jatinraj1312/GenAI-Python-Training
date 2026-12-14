@@ -1,0 +1,7 @@
+-r requirements.txt
+# Optional development check; never needed by the hosted application.
+ruff==0.17.7
+ty==1.4.0
+playwright==1.66.0
+# Optional launch check against Render's official Blueprint schema.
+check-jsonschema==0.40.0

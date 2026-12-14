@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+{% call heading('Workspace','Activity inbox','The latest update for each active batch. Updates disappear when the related batch expires or is deleted.') %}{% if unread %}<form action="{{ url_for('workspace.mark_read') }}" method="post">{{ csrf() }}<button class="btn quiet">{{ icon('check') }} Mark all as read</button></form>{% endif %}{% endcall %}
+<section class="panel"><div class="panel-top"><h2>Batch updates</h2><nav class="tabs" aria-label="Activity filter">{% for key,text in [('all','All updates'),('unread','Unread (' ~ unread ~ ')')] %}<a href="{{ url_for('workspace.inbox',view=key) }}" {% if view==key %}aria-current="true"{% endif %}>{{ text }}</a>{% endfor %}</nav></div>
+{% if rows %}<ul class="feed">{% for b in rows %}<li><span class="tile">{{ icon('file' if b.published else 'grid') }}</span><div><div class="feed-title"><a href="{{ url_for('web.review',key=b.key) }}">{{ b.filename }}</a>{% if b.updated_ns > through %}<span class="unread">Unread</span>{% endif %}</div><p>{{ b.label }} &middot; {% if b.published %}{{ b.documents }} letters generated{% else %}{{ b.valid }} eligible / {{ b.invalid }} invalid{% endif %}</p></div><small>{{ b.updated_ns|utc_time }}</small></li>{% endfor %}</ul>
+{% else %}{{ empty('bell','No unread updates' if view=='unread' else 'No activity yet','New validation and generation events for your batches will appear here.') }}{% endif %}
+{{ pager('workspace.inbox',page,pages,dict(view=view)) }}</section>
+{% endblock %}

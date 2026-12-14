@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+{% call heading('Workspace','Batch library','Find, review, and download your unexpired batches. Results never include another session.') %}<a class="btn" href="{{ url_for('web.new_job') }}">{{ icon('plus') }} New batch</a>{% endcall %}
+<section class="panel"><form class="filters" method="post" action="{{ url_for('workspace.library') }}">{{ csrf() }}
+<label class="grow">Search<input type="search" name="q" maxlength="160" placeholder="Filename, batch ID, or status" value="{{ q }}"></label>
+<label>Filter<select name="state">{% for key,text in states.items() %}<option value="{{ key }}" {% if state==key %}selected{% endif %}>{{ text }}</option>{% endfor %}</select></label>
+<label>Sort by<select name="order">{% for key,text in orders.items() %}<option value="{{ key }}" {% if order==key %}selected{% endif %}>{{ text }}</option>{% endfor %}</select></label><button class="btn quiet">Apply</button></form>
+<div class="panel-top list-heading"><h2>{{ count }} {{ 'batch' if count == 1 else 'batches' }}</h2>{% if q or state!='all' or order!='recent' %}<a href="{{ url_for('workspace.library') }}">Clear filters</a>{% endif %}</div>
+{% if rows %}{{ batch_table(rows) }}{% elif q or state!='all' %}{{ empty('search','No matching batches','Try a different search or clear the filters to see all your batches.') }}{% else %}{{ empty('folder','Your library is empty','Start a new batch. Your roster will appear here after validation.') }}{% endif %}
+{% if q and pages>1 %}<form class="pager" method="post" action="{{ url_for('workspace.library') }}">{{ csrf() }}<input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="state" value="{{ state }}"><input type="hidden" name="order" value="{{ order }}">{% if page>1 %}<button class="btn quiet small" name="page" value="{{ page-1 }}">Previous</button>{% endif %}<span>Page {{ page }} of {{ pages }}</span>{% if page<pages %}<button class="btn quiet small" name="page" value="{{ page+1 }}">Next</button>{% endif %}</form>
+{% else %}{{ pager('workspace.library',page,pages,dict(state=state,order=order)) }}{% endif %}</section>
+{% endblock %}

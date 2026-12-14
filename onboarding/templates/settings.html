@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+{{ heading('Preferences','Session settings','Change how tables and activity appear in this browser session. These preferences do not change access to any batch.') }}
+<div class="layout"><form class="panel stack" method="post">{{ csrf() }}<div><p class="kicker">Appearance</p><h2>Workspace preferences</h2></div>
+<label>Table spacing<select name="density">{% for value,text in [('comfortable','Comfortable'),('compact','Compact')] %}<option value="{{ value }}" {% if session.get('density','comfortable')==value %}selected{% endif %}>{{ text }}</option>{% endfor %}</select></label>
+<label>Default inbox view<select name="inbox_view">{% for value,text in [('all','All updates'),('unread','Unread updates only')] %}<option value="{{ value }}" {% if session.get('inbox_view','all')==value %}selected{% endif %}>{{ text }}</option>{% endfor %}</select></label>
+<button class="btn">Save preferences</button></form>
+<section class="panel"><span class="tile">{{ icon('shield') }}</span><h2>Session access</h2><p>{{ 'This workspace requires the configured access password.' if config.ACCESS_PASSWORD else 'This workspace does not require an access password.' }} Batch files still require the browser session that created them.</p><a href="{{ url_for('workspace.resources') }}#privacy">Read about data handling {{ icon('chevron') }}</a></section></div>
+{% endblock %}

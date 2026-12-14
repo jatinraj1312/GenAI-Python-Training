@@ -1,0 +1,8 @@
+Employee ID,Name,Department,Role,Joining Date,Manager
+0007,Avery Example,Design,Product Designer,2026-03-16,Jordan Example
+0012,Ren Ito,Operations,People Coordinator,17/03/2026,Sam Example
+D014,Casey Sample,Engineering,Developer,2026-03-18,Alex Example
+D014,Robin Sample,Engineering,Analyst,2026-03-19,Alex Example
+
+0025,Quinn Example,Finance,,2026-03-20,Lee Example
+0031,Jamie Sample,People,Recruiter,31/02/2026,Lee Example

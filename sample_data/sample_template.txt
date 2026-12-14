@@ -1,0 +1,13 @@
+Welcome to {{department}}, {{name}}!
+
+Your first day is {{joining_date}}. We are glad to welcome you as our new {{role}}.
+
+YOUR ONBOARDING DETAILS
+Employee ID: {{employee_id}}
+Reporting manager: {{manager}}
+
+On your first day, meet with {{manager}} to review your schedule, confirm your
+workspace and system access, and discuss your first week's priorities.
+
+Warm regards,
+People Operations
