@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block content %}
+{% call heading('HR operations','Template library','Saved templates are versioned. Applying one freezes a private copy for that batch.') %}{% if manage %}<a class="btn" href="{{ url_for('hr.template_edit') }}">Create template</a>{% endif %}{% endcall %}
+<section class="panel">{% if entries %}<div class="scroll"><table><thead><tr><th>Template</th><th>Department</th><th>Role</th><th>Version</th><th>Status</th></tr></thead><tbody>
+{% for t in entries %}<tr><th><a href="{{ url_for('hr.template_edit',tid=t.id) }}">{{ t.name }}</a></th><td>{{ t.department or 'Any' }}</td><td>{{ t.role or 'Any' }}</td><td>{{ t.version }}</td><td>{{ 'Archived' if t.archived else 'Active' }}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}{{ empty('file','No managed templates yet','The built-in welcome letter remains available for every upload.') }}{% endif %}</section>
+<a href="{{ url_for('hr.centre') }}">Return to HR command centre</a>{% endblock %}

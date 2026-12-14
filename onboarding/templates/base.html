@@ -1,5 +1,5 @@
 {% from "ui.html" import icon, csrf, brand, navigation, heading, metric, empty, badge, batch_table, pager, resource with context %}
-{% set inside = session.get('owner') and (not config.ACCESS_PASSWORD or session.authenticated) %}
+{% set inside = session.get('owner') and (not (config.ACCESS_PASSWORD or config.HR_NAMED) or session.authenticated) %}
 {% set label = section|default('Workspace') %}
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -14,22 +14,22 @@
 {% if inside %}
 <aside class="sidebar">{{ brand() }}<div class="workspace-id"><span class="space-mark">PO</span><div><b>People Operations</b><small>Onboarding workspace</small></div></div>
 <nav aria-label="Workspace navigation">{{ navigation(label) }}</nav>
-<div class="rail-foot">{{ icon('shield') }}<span>Session-isolated storage</span></div></aside>
+<div class="rail-foot">{{ icon('shield') }}<span>{{ 'Role-scoped workspace' if config.HR_NAMED else 'Session-isolated storage' }}</span></div></aside>
 {% endif %}
 <div class="surface"><header class="topbar">
 {% if inside %}
 <details class="mobile-nav popup"><summary class="icon-btn" aria-label="Open workspace navigation">{{ icon('menu') }}</summary><nav aria-label="Mobile workspace navigation">{{ navigation(label) }}</nav></details>
 <nav class="crumb" aria-label="Breadcrumb"><a href="{{ url_for('web.home') }}">Workspace</a>{{ icon('chevron') }}{% if label in ['Validation review','Batch results','Confirm action'] %}<a href="{{ url_for('workspace.library') }}">Batch library</a>{{ icon('chevron') }}{% endif %}<span aria-current="page">{{ label }}</span></nav>
-<form role="search" class="global-search" method="post" action="{{ url_for('workspace.library') }}">{{ csrf() }}<label class="sr" for="global-q">Search all your batches</label>
-  <button type="submit" class="search-icon" aria-label="Search batches">{{ icon('search') }}</button><input id="global-q" type="search" name="q" maxlength="160" placeholder="Search batches..." value="{{ q|default('') }}"><kbd title="Focus search">/</kbd></form>
-<a class="icon-btn" href="{{ url_for('workspace.inbox') }}" title="Activity inbox" aria-label="Activity inbox">{{ icon('bell') }}</a>
-<details class="profile popup"><summary class="avatar" aria-label="Session menu" title="Session menu">{{ icon('user') }}</summary><div class="menu-panel"><b>Current session</b><small>{{ 'Password-protected access' if config.ACCESS_PASSWORD else 'Private browser workspace' }}</small><a href="{{ url_for('workspace.settings') }}">Session settings</a><a href="{{ url_for('workspace.resources') }}#privacy">Data handling</a>{% if session.authenticated %}<form method="post" action="{{ url_for('web.logout') }}">{{ csrf() }}<button class="text-btn">Sign out</button></form>{% endif %}</div></details>
+<form role="search" class="global-search" method="post" action="{{ url_for('hr.centre' if g.hr_role=='reviewer' else 'workspace.library') }}">{{ csrf() }}<label class="sr" for="global-q">{{ 'Search assigned employees' if g.hr_role=='reviewer' else 'Search all your batches' }}</label>
+  <button type="submit" class="search-icon" aria-label="Search workspace">{{ icon('search') }}</button><input id="global-q" type="search" name="q" maxlength="160" placeholder="{{ 'Search assigned employees...' if g.hr_role=='reviewer' else 'Search batches...' }}" value="{{ q|default('') }}"><kbd title="Focus search">/</kbd></form>
+<a class="icon-btn" href="{{ url_for('hr.centre',view='reminders') if g.hr_role=='reviewer' else url_for('workspace.inbox') }}" title="Activity and reminders" aria-label="Activity and reminders">{{ icon('bell') }}</a>
+<details class="profile popup"><summary class="avatar" aria-label="Session menu" title="Session menu">{{ icon('user') }}</summary><div class="menu-panel"><b>{{ g.hr_actor if config.HR_NAMED else 'Current session' }}</b><small>{{ g.hr_role|title if config.HR_NAMED else 'Password-protected access' if config.ACCESS_PASSWORD else 'Private browser workspace' }}</small><a href="{{ url_for('workspace.settings') }}">Session settings</a><a href="{{ url_for('workspace.resources') }}#privacy">Data handling</a>{% if session.authenticated %}<form method="post" action="{{ url_for('web.logout') }}">{{ csrf() }}<button class="text-btn">Sign out</button></form>{% endif %}</div></details>
 {% else %}{{ brand() }}<span class="public-label">People Operations</span>{% endif %}
 </header>
 <main class="content" id="main">
-{% for message in get_flashed_messages() %}<p class="notice ok" role="status">{{ icon('check') }}{{ message }}</p>{% endfor %}
+{% for category,message in get_flashed_messages(with_categories=true) %}<p class="notice {{ 'warn' if category=='warning' else 'ok' }}" role="status">{{ icon('info' if category=='warning' else 'check') }}{{ message }}</p>{% endfor %}
 {% block content %}{% endblock %}
-</main><footer class="footer"><span>Firstfolio <b>/</b> People Operations</span><span>{{ icon('lock') }} Private by session</span></footer></div>
+</main><footer class="footer"><span>Firstfolio <b>/</b> People Operations</span><span>{{ icon('lock') }} {{ 'Private by workspace' if config.HR_NAMED else 'Private by session' }}</span></footer></div>
 <div id="toast" class="toast" role="status" hidden></div>
 <dialog id="confirm-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-description">
 <span class="tile">{{ icon('info') }}</span><h2 id="dialog-title">Confirm action</h2><p id="dialog-description"></p>

@@ -24,6 +24,11 @@ class Row:
     values: dict[str, str]
     errors: dict[str, str] = field(default_factory=dict)
     duplicate: bool = False
+    recipient: str = ""
+    email_error: str = ""
+    fingerprint: str = ""
+    id_error: str = ""
+    type_warnings: dict[str,str] = field(default_factory=dict)
 
     def employee(self) -> Employee:
         if self.errors or self.duplicate:
@@ -57,7 +62,9 @@ class Validation:
         # Field values and messages are strings; copy the mutable containers, not each leaf.
         return {
             "rows": [{"number": r.number, "values": r.values.copy(), "errors": r.errors.copy(),
-                      "duplicate": r.duplicate} for r in self.rows],
+                      "duplicate": r.duplicate, "recipient": r.recipient, "email_error": r.email_error,
+                      "fingerprint": r.fingerprint, "id_error": r.id_error,
+                      "type_warnings":r.type_warnings.copy()} for r in self.rows],
             "blank": self.blank, "warnings": self.warnings.copy(),
         }
 

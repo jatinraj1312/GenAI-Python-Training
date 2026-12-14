@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block content %}
+{{ heading('Template library',entry.name or 'New template','Match a department, a role, or both. Leave both blank for manual selection only.') }}
+<section class="panel">{% if manage %}{% if hist and hist[0].action=='archive' %}<p class="notice">Archived template. Saving or restoring publishes a new active version.</p>{% endif %}<form class="stack" method="post">{{ csrf() }}<input type="hidden" name="expected" value="{{ entry.version }}">
+<label>Template name<input name="name" value="{{ entry.name }}" maxlength="80" required></label>
+<label>Department assignment<input name="department" value="{{ entry.department }}" maxlength="160"></label>
+<label>Role assignment<input name="role" value="{{ entry.role }}" maxlength="160"></label>
+<label>Letter body<textarea rows="8" name="body" required>
+{{ entry.body }}</textarea></label><div class="tokens">{% for k in fields %}<code>{{ '{{' ~ k ~ '}}' }}</code>{% endfor %}</div><p>Library letters must include the name placeholder. Existing uploaded letters do not have this additional requirement.</p>
+<div class="actions"><button class="btn quiet" name="action" value="preview">Preview sample</button><button class="btn" name="action" value="save">Save version</button></div></form>{% else %}<pre>{{ entry.body }}</pre>{% endif %}
+{% if preview is not none %}<div class="disclosure"><h2>Preview with fictional sample employee</h2><pre>{{ preview }}</pre></div>{% endif %}</section>
+{% if hist %}<section class="panel"><h2>Version history</h2>{% for v in hist %}<details class="disclosure"><summary>Version {{ v.version }} &middot; {{ v.action }} &middot; {{ v.at }}</summary><p>{{ v.name }} / {{ v.actor }} / {{ v.department or 'Any department' }} / {{ v.role or 'Any role' }}</p><pre>{{ v.body }}</pre>{% if manage and (v.version!=hist[0].version or v.action=='archive') %}<form method="post" data-confirm="Restore this template as a new active version?">{{ csrf() }}<input type="hidden" name="action" value="restore"><input type="hidden" name="restore" value="{{ v.version }}"><input type="hidden" name="expected" value="{{ hist[0].version }}"><button class="text-btn">Restore version {{ v.version }}</button></form>{% endif %}</details>{% endfor %}
+{% if manage and hist[0].action!='archive' %}<form class="rule" method="post" data-confirm="Archive this template? Previously selected snapshots and history will remain.">{{ csrf() }}<input type="hidden" name="action" value="archive"><input type="hidden" name="expected" value="{{ hist[0].version }}"><button class="text-btn danger">Archive template</button></form>{% endif %}</section>{% endif %}
+<a href="{{ url_for('hr.templates') }}">Return to templates</a>{% endblock %}

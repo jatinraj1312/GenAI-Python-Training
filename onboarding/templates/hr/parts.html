@@ -1,0 +1,8 @@
+{% macro tabs(active,f,csrf) -%}
+<nav class="tabs" aria-label="HR operations">{% for k,label in [('employees','Employees'),('quality','Data quality'),('departments','Departments'),('reminders','Reminders')] %}{% if f.values()|select|list %}<form method="post" action="{{ url_for('hr.centre') }}">{{ csrf() }}{{ keep(f) }}<button class="text-btn" name="view" value="{{ k }}" {% if active==k %}aria-current="true"{% endif %}>{{ label }}</button></form>{% else %}<a href="{{ url_for('hr.centre',view=k) }}" {% if active==k %}aria-current="true"{% endif %}>{{ label }}</a>{% endif %}{% endfor %}
+{% if g.hr_role!='reviewer' %}<a href="{{ url_for('hr.templates') }}">Templates</a>{% endif %}{% if g.hr_role in ('admin','manager','owner') %}<a href="{{ url_for('hr.audit_log') }}">Audit history</a>{% endif %}</nav>
+{%- endmacro %}
+{% macro keep(values) -%}{% for k,v in values.items() if v %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}{%- endmacro %}
+{% macro pages_form(page,pages,f,view,endpoint,csrf) -%}
+{% if pages>1 %}<form class="pager" method="post" action="{{ url_for(endpoint) }}">{{ csrf() }}{{ keep(f) }}<input type="hidden" name="view" value="{{ view }}">{% if page>1 %}<button class="btn quiet small" name="page" value="{{ page-1 }}">Previous</button>{% endif %}<span>Page {{ page }} of {{ pages }}</span>{% if page<pages %}<button class="btn quiet small" name="page" value="{{ page+1 }}">Next</button>{% endif %}</form>{% endif %}
+{%- endmacro %}

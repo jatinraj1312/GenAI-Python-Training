@@ -1,0 +1,7 @@
+Hello {{ employee.name }},
+
+Welcome to {{ employee.department }}. Your start date as {{ employee.role }} is {{ employee.joining_date }}.
+Your personalized onboarding letter is attached. Please review it before your first day and contact {{ employee.manager }} if you have questions.
+
+Best regards,
+{{ sender_name }}

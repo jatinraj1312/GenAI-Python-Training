@@ -1,23 +1,27 @@
 {% extends "base.html" %}
 {% block content %}
-{{ heading('Batch intake','Prepare a new batch','Choose a roster and a letter. Nothing is generated until you review the validation results.') }}
-<div class="workflow-strip" aria-label="Batch workflow"><strong aria-current="step">01 &nbsp; Prepare</strong><span>02 &nbsp; Review</span><span>03 &nbsp; Download</span></div>
-<div class="layout"><form class="stack" id="intake" action="{{ url_for('web.create_job') }}" method="post" enctype="multipart/form-data" data-busy="Validating spreadsheet...">{{ csrf() }}
-{% if error %}<p class="notice bad" role="alert">{{ error }} Choose the spreadsheet again to retry.</p>{% endif %}
+{{ heading('Batch ' ~ key.hex[:8] if key else 'Batch intake','Prepare batch' if key else 'Prepare a new batch','Keep the saved roster or choose a replacement. Nothing is generated or sent on this step.' if key else 'Choose a roster and a letter. Nothing is generated until you review the validation results.') }}
+<div class="workflow-strip" aria-label="Batch workflow"><strong aria-current="step">01 &nbsp; Prepare</strong>{% if key %}<button class="text-btn" type="submit" form="intake">02 &nbsp; Review</button>{% else %}<span>02 &nbsp; Review</span>{% endif %}<span>03 &nbsp; Download</span></div>
+<div class="layout"><form class="stack" id="intake" action="{{ url_for('web.prepare',key=key) if key else url_for('web.create_job') }}" {% if not key %}data-resume-url="{{ url_for('web.new_job',form=form_id) }}"{% endif %} method="post" enctype="multipart/form-data" data-busy="Preparing review...">{{ csrf() }}
+{% if key %}<input type="hidden" name="revision" value="{{ revision }}">{% else %}<input type="hidden" name="form_id" value="{{ form_id }}">{% endif %}
+{% if error %}<p class="notice bad" role="alert">{{ error }}{% if not key %} Choose the spreadsheet again to retry.{% endif %}</p>{% endif %}
 <section class="panel"><div class="panel-head"><span class="tile">{{ icon('grid') }}</span><div><h2>Employee roster</h2><p>One header row, then one record per employee.</p></div></div>
-<div class="drop" id="drop-zone">{{ icon('upload') }}<label for="sheet">Drop a spreadsheet here</label>
-<input id="sheet" name="sheet" type="file" accept="{{ '.' + (config.ACCEPTED_TYPES|sort|join(',.')) }}" required data-limit="{{ config.UPLOAD_BYTES }}" aria-describedby="upload-limit sheet-error">
+{% if draft %}<div class="notice">{{ icon('grid') }}<span>Saved roster: <b>{{ draft.filename }}</b> &middot; {{ draft.validation.rows|length }} records. No re-upload needed.</span></div>{% endif %}
+{% if draft and draft.blocked %}<p class="notice warn">A replacement could not be validated. Generation is blocked.</p><label><input type="checkbox" name="keep_saved" value="yes"> Discard the failed replacement and use the saved roster</label>{% endif %}
+<div class="drop" id="drop-zone">{{ icon('upload') }}<label for="sheet">{{ 'Optional: replace the saved roster' if key else 'Drop a spreadsheet here' }}</label>
+<input id="sheet" name="sheet" type="file" accept="{{ '.' + (config.ACCEPTED_TYPES|sort|join(',.')) }}" {% if not key %}required{% endif %} data-limit="{{ config.UPLOAD_BYTES }}" aria-describedby="upload-limit sheet-error">
 <small id="upload-limit">{{ config.ACCEPTED_TYPES|sort|join(' / ')|upper }} &middot; {{ (config.UPLOAD_BYTES / 1048576)|round(2) }} MiB maximum &middot; {{ config.MAX_ROWS }} rows</small></div>
-<div class="row"><small id="file-info" aria-live="polite">No spreadsheet selected.</small><button type="button" id="remove-sheet" class="text-btn" hidden>Remove file</button></div>
+<div class="row"><small id="file-info" aria-live="polite">{{ 'Using the saved roster.' if key else 'No spreadsheet selected.' }}</small><button type="button" id="remove-sheet" class="text-btn" hidden>{{ 'Remove replacement' if key else 'Remove file' }}</button></div>
 <p id="sheet-error" class="field-error" role="alert"></p></section>
 <section class="panel"><div class="panel-head"><span class="tile">{{ icon('file') }}</span><div><h2>Welcome letter</h2><p>Personalize the default or import a UTF-8 text file.</p></div></div>
 <label for="template-file">Import .txt template <small>(optional)</small></label><input id="template-file" name="template_file" type="file" accept=".txt"><small id="template-status" aria-live="polite"></small>
 <div class="row"><label for="editor">Letter editor</label><button class="text-btn js-only" id="restore" type="button">Restore default</button></div>
-<textarea id="editor" name="template" required rows="10">{{ editor }}</textarea>
+<textarea id="editor" name="template" required rows="10">
+{{ editor }}</textarea>
 <div class="tokens" aria-label="Supported placeholders">{% for field in fields %}<code>{{ '{{' ~ field ~ '}}' }}</code>{% endfor %}</div>
 <details class="disclosure js-only"><summary>Preview with example values</summary><pre id="example-preview"></pre></details>
 <template id="default-letter">{{ default }}</template><noscript><p>Attached TXT takes precedence over the editor. Your personalized preview appears after validation.</p></noscript></section>
-<div class="actions"><button class="btn" type="submit">Validate records {{ icon('arrow') }}</button><button class="btn quiet" type="reset">Reset form</button><span class="busy" hidden role="status"></span></div></form>
+<div class="actions"><button class="btn" type="submit">{{ 'Continue to Review' if key else 'Validate records' }} {{ icon('arrow') }}</button><button class="btn quiet" type="reset">Reset form</button><span class="busy" hidden role="status"></span></div></form>
 <aside class="stack"><section class="panel"><p class="kicker">Input specification</p><h2>Roster checklist</h2><ul class="checklist"><li>Include all six required columns.</li><li>Keep employee IDs as text to preserve leading zeros.</li><li>Use ISO or day-first dates. Conflicting IDs exclude every matching row.</li></ul><a href="{{ url_for('workspace.resources') }}">View the field guide {{ icon('chevron') }}</a></section>
 <section class="panel"><p class="kicker">Demo kit</p><h2>Start with a sample</h2>{{ resource('spreadsheet','grid','Sample employee roster','CSV / Synthetic data') }}{{ resource('template','file','Default welcome letter','TXT / Editable') }}</section>
 <div class="notice">{{ icon('lock') }}<span>Use synthetic data in public demos. Batch files expire after {{ config.JOB_TTL }} seconds, or sooner if the host restarts.</span></div></aside></div>

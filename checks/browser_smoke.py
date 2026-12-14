@@ -18,7 +18,9 @@ from onboarding import create_app
 def test_operator_reporting_workflow(tmp_path, monkeypatch, engine):
     monkeypatch.setenv("APP_ENV", "development")
     password = secrets.token_urlsafe(24)
-    app = create_app({"JOB_ROOT":tmp_path/"jobs", "ACCESS_PASSWORD":password, "TESTING":True})
+    app = create_app({"JOB_ROOT":tmp_path/"jobs", "ACCESS_PASSWORD":password, "TESTING":True,"HR_ACCOUNTS_FILE":"",
+                      "EMAIL_ENABLED":True, "EMAIL_DRY_RUN":True, "EMAIL_ALLOWED_DOMAINS":"example.invalid",
+                      "SENDER_EMAIL":"people@example.invalid"})
     server = make_server("127.0.0.1", 0, app, threaded=True)
     base = f"http://127.0.0.1:{server.server_port}"
     thread = Thread(target=server.serve_forever)
@@ -43,8 +45,21 @@ def test_operator_reporting_workflow(tmp_path, monkeypatch, engine):
             page.get_by_role("button", name="Enter workspace").click()
             page.locator(".sidebar").get_by_role("link", name="New batch").click()
             sample = Path(__file__).resolve().parents[1]/"sample_data"/"sample_employees.csv"
+            original_letter = "\n" + (sample.parent/"sample_template.txt").read_text(encoding="utf-8")
+            page.locator("#editor").fill(original_letter)
             page.locator("#sheet").set_input_files(sample)
             page.get_by_role("button", name="Validate records").click()
+            expect(page.get_by_role("heading",name="Validation review")).to_be_visible()
+            review_url = page.url
+            page.go_back()
+            expect(page.get_by_role("heading",name="Prepare batch",exact=True)).to_be_visible()
+            expect(page.get_by_text("sample_employees.csv",exact=True)).to_be_visible()
+            page.get_by_role("button",name="Continue to Review").click()
+            expect(page).to_have_url(review_url)
+            page.get_by_role("link",name="Back to Prepare").click()
+            expect(page.locator("#editor")).to_have_value(original_letter)
+            page.get_by_role("button",name="02 Review").click()
+            expect(page).to_have_url(review_url)
             page.get_by_role("link", name="Invalid only").click()
             expect(page.get_by_role("region", name="Employee data, scroll for all fields").locator("tbody tr")).to_have_count(4)
             page.get_by_text("Edit welcome letter", exact=True).click()
@@ -68,16 +83,21 @@ def test_operator_reporting_workflow(tmp_path, monkeypatch, engine):
             page.get_by_role("button", name="Save letter").click()
             expect(page.locator("#letter-proof pre")).to_have_text("Welcome Avery Example.")
             expect(page.get_by_role("link", name="Invalid only")).to_have_attribute("aria-current", "true")
+            page.locator("#send-mail").check()
             page.get_by_role("button", name="Generate documents").click()
             page.get_by_role("button", name="Confirm", exact=True).click()
             expect(page.get_by_role("link", name="Download ZIP")).to_be_visible()
             job = page.url
+            app.extensions["delivery"].pool.submit(lambda:None).result(timeout=10)
+            page.get_by_role("link",name="Refresh status").click()
+            expect(page.locator("#email-activity")).to_contain_text("2 simulated")
             page.keyboard.press("/")
             expect(page.locator("#global-q")).to_be_focused()
             page.locator("#global-q").fill("sample_employees")
             page.locator("#global-q").press("Enter")
             expect(page.get_by_role("heading", name="1 batch", exact=True)).to_be_visible()
             page.locator(".sidebar").get_by_role("link", name="Activity inbox").click()
+            expect(page.locator(".feed")).to_contain_text("2 simulated")
             page.get_by_role("button", name="Mark all as read").click()
             page.get_by_role("link", name="Unread (0)").click()
             expect(page.get_by_role("heading", name="No unread updates")).to_be_visible()
@@ -152,8 +172,12 @@ def test_operator_reporting_workflow(tmp_path, monkeypatch, engine):
             page.goto(base+"/analytics")
             expect(page.locator(".metric strong")).to_have_text(["0","0","0","0"])
             handoff = {"net::ERR_ABORTED", "NS_BINDING_ABORTED", "Load request cancelled", "Frame load interrupted"}
+            favicon = base + "/static/brand.svg"
+            icon = ctx.request.get(favicon)
+            assert icon.status == 200 and icon.body() == (sample.parents[1]/"onboarding/static/brand.svg").read_bytes()
             errors.extend(f"{reason}: {url}" for url, reason in network_failures
-                          if not (url in downloads and reason in handoff))
+                          if not ((url in downloads and reason in handoff) or
+                                  (url == favicon and reason == "net::ERR_ABORTED")))
             assert not errors, errors
             browser.close()
     finally:

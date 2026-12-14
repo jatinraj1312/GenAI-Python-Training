@@ -3,17 +3,19 @@
 {%- endmacro %}
 {% macro csrf() -%}<input type="hidden" name="csrf" value="{{ session.csrf }}">{%- endmacro %}
 {% macro discard_form(key) -%}
+{% if g.hr_role in ['owner','admin','manager'] %}
 <form action="{{ url_for('web.discard', key=key) }}" method="post" data-confirm="Remove this job and all its downloads? This cannot be undone.">{{ csrf() }}
   <button class="text-btn danger" type="submit">Delete batch and start over</button>
 </form>
+{% endif %}
 {%- endmacro %}
 
 {% macro brand() -%}<a href="{{ url_for('web.home') }}" class="brand"><span>{{ icon('brand') }}</span>Firstfolio</a>{%- endmacro %}
 
 {% macro navigation(section) -%}
-{% for group, links in [('Workspace',[('Overview','overview','web.home'),('Analytics','trend','analytics.dashboard'),('Batch library','folder','workspace.library'),('New batch','plus','web.new_job'),('Activity inbox','bell','workspace.inbox')]),('Tools',[('Resource center','book','workspace.resources'),('Session settings','tune','workspace.settings')])] %}
+{% for group, links in [('Workspace',[('Overview','overview','web.home'),('HR command centre','user','hr.centre'),('Analytics','trend','analytics.dashboard'),('Batch library','folder','workspace.library'),('New batch','plus','web.new_job'),('Activity inbox','bell','workspace.inbox')]),('Tools',[('Resource center','book','workspace.resources'),('Session settings','tune','workspace.settings')])] %}
 <div class="nav-group"><p>{{ group }}</p>{% for label, glyph, endpoint in links %}
-<a href="{{ url_for(endpoint) }}" {% if section == label %}aria-current="page"{% elif label=='Batch library' and section in ['Validation review','Batch results','Confirm action'] %}aria-current="location"{% endif %}>{{ icon(glyph) }}{{ label }}</a>
+{% if (g.hr_role!='reviewer' or endpoint in ['hr.centre','workspace.resources','workspace.settings']) and not (g.hr_role=='reader' and endpoint=='web.new_job') %}<a href="{{ url_for(endpoint) }}" {% if section == label %}aria-current="page"{% elif label=='Batch library' and section in ['Validation review','Batch results','Confirm action'] or label=='HR command centre' and request.blueprint=='hr' %}aria-current="location"{% endif %}>{{ icon(glyph) }}{{ label }}</a>{% endif %}
 {% endfor %}</div>{% endfor %}
 {%- endmacro %}
 

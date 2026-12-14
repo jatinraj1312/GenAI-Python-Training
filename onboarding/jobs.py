@@ -21,12 +21,16 @@ from .reports import load_json, save_json
 
 
 class StaleLetter(Conflict):
-    description = "The saved letter has changed since this preview. Review the latest letter before continuing."
+    description = "The saved roster or letter has changed. Open the latest preview before continuing."
+
+
+def review_revision(review: dict) -> str:
+    return letter_revision(review.get("version", "") + review["template"])
 
 
 def checked_review(job: Path, revision: str | None) -> dict:
     review = load_json(job / "review.json")
-    if revision is not None and revision != letter_revision(review["template"]):
+    if (revision is None and review.get("version")) or (revision is not None and revision != review_revision(review)):
         raise StaleLetter()
     return review
 
@@ -38,6 +42,9 @@ class Jobs:
         self.root, self.ttl, self.capacity = root, ttl, capacity
         self.root.mkdir(parents=True, mode=0o700, exist_ok=True)
         self.locks = [threading.RLock() for _ in range(32)]
+        self.owner_locks = [threading.RLock() for _ in range(32)]
+        self.processing: dict[UUID,dict] = {}
+        self.progress_lock = threading.Lock()
         self.housekeeping = threading.Lock()
         self.next_sweep = 0.0
         self.next_prune = 0.0
@@ -45,6 +52,19 @@ class Jobs:
 
     def _lock(self, key: UUID):
         return self.locks[key.int % len(self.locks)]
+
+    def owner_lock(self, owner: str):
+        return self.owner_locks[hash(owner) % len(self.owner_locks)]
+
+    def progress(self, key: UUID):
+        with self.progress_lock:
+            p=self.processing.get(key)
+            return dict(p) if p is not None else None
+
+    @contextmanager
+    def locked(self, key: UUID, owner: str):
+        with self._lock(key):
+            yield self.owned(key, owner)
 
     def _directories(self):
         for path in self.root.iterdir():
@@ -110,20 +130,32 @@ class Jobs:
             self.housekeeping.release()
         return removed
 
-    def create(self, owner: str, filename: str, result: Validation, template: str) -> UUID:
-        key = uuid4()
+    def create(self, owner: str, filename: str, result: Validation, template: str, *,
+               source: dict | None = None, key: UUID | None = None, actor: str = "batch processor") -> UUID:
+        key = key or uuid4()
         path = self.root / f"job_{key.hex}"
         with self.housekeeping:
+            if path.exists():
+                self.owned(key, owner)
+                return key
             if sum(1 for _ in self._directories()) >= self.capacity:
                 raise ServiceUnavailable("Temporary workspace is full. Try again after older jobs expire.")
             path.mkdir(mode=0o700)
             try:
                 save_json(path / "review.json", {
                     "filename": filename, "validation": result.serialize(), "template": template,
+                    "source": source, "actor":actor,
                 }, compact=True)
                 save_json(path / "overview.json", compact_report(filename, result.report(), "review"), compact=True)
+                from .hr_store import log, sidecar
+                with sidecar(path,write=True) as db:
+                    log(db,actor,"roster.uploaded",after=f"{len(result.rows)} nonblank rows")
+                    log(db,actor,"roster.validated",after=f"{len(result.eligible)} eligible")
+                    duplicate_count=sum(r.duplicate for r in result.rows)
+                    if duplicate_count:
+                        log(db,actor,"duplicate.detected",after=f"{duplicate_count} duplicate-ID rows")
                 (path / "owner").write_text(owner, encoding="ascii")
-            except OSError:
+            except (OSError,sqlite3.Error):
                 shutil.rmtree(path)
                 raise
         SERVER_LOG.info("Validation stored job=%s", key.hex)
@@ -176,6 +208,8 @@ class Jobs:
                 raise Conflict("Generation already started. Create a new batch to change the letter.")
             review = checked_review(job, revision)
             review["template"] = check_template(text)
+            if review.get("template_ref") or review.get("template_rules"):
+                review.update(template_ref="",template_rules=[],version=uuid4().hex)
             temporary = job / "review.next"
             try:
                 save_json(temporary, review, compact=True)
@@ -183,21 +217,62 @@ class Jobs:
             finally:
                 temporary.unlink(missing_ok=True)
 
-    def process(self, key: UUID, owner: str, revision: str | None = None) -> None:
+    def update_inputs(self, key: UUID, owner: str, revision: str, changes: dict) -> None:
         with self._lock(key):
+            job = self.owned(key, owner)
+            if (job / "generation.claim").exists() or (job / "published").exists():
+                raise Conflict("Generation already started. This batch can no longer be changed.")
+            review = checked_review(job, revision)
+            if "template" in changes and "template_rules" not in changes:
+                review.update(template_ref="",template_rules=[])
+            review.update(changes)
+            review["version"] = uuid4().hex
+            temp = job / "review.next"
+            index = job / "overview.json"
+            try:
+                save_json(temp, review, compact=True)
+                # Without an index the catalog reads the same authoritative review snapshot.
+                index.unlink(missing_ok=True)
+                temp.replace(job / "review.json")
+                report = Validation.restore(review["validation"]).report()
+                save_json(temp, compact_report(review["filename"], report, "review"), compact=True)
+                temp.replace(index)
+            finally:
+                temp.unlink(missing_ok=True)
+
+    def process(self, key: UUID, owner: str, revision: str | None = None, *, mail_mode: str = "",actor: str = "batch processor") -> bool:
+        from .hr_records import generated_ids
+        with self.owner_lock(owner), self._lock(key):
             path = self.owned(key, owner)
             if (path / "published" / "manifest.json").is_file():
-                return
+                return False
             review = checked_review(path, revision)
+            if review.get("blocked"):
+                raise Conflict("A replacement roster needs attention. Return to Prepare before generating.")
             validation = Validation.restore(review["validation"])
             if not validation.eligible:
                 raise Conflict("No valid employees to process. Correct the spreadsheet and upload again.")
+            existing = generated_ids(self, owner, omit_job=key)
+            if any(r.values["employee_id"].casefold() in existing for r in validation.eligible):
+                raise Conflict("An employee ID already has a document in another active batch. "
+                               "Open HR data quality to correct or exclude that row before processing.")
             try:
-                (path / "generation.claim").touch(exist_ok=False)
+                with (path / "generation.claim").open("x", encoding="ascii") as claim:
+                    claim.write(mail_mode)
             except FileExistsError:
                 raise Conflict("Generation was already started. Refresh for results or start a new job if interrupted.") from None
-            generate(path, key.hex, review["filename"], validation, review["template"])
+            total=len(validation.eligible)
+            def progress(written, failed):
+                with self.progress_lock:
+                    self.processing[key] = {"total":total,"written":written,"failed":failed}
+            progress(0,0)
+            try:
+                generate(path, key.hex, review["filename"], validation, review["template"],review=review,progress=progress,actor=actor)
+            finally:
+                with self.progress_lock:
+                    self.processing.pop(key,None)
             SERVER_LOG.info("Results published job=%s", key.hex)
+            return True
 
     def discard(self, key: UUID, owner: str) -> bool:
         with self._lock(key):

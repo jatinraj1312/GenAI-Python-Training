@@ -4,6 +4,7 @@
 <script defer src="{{ url_for('static',filename='analytics.js') }}"></script>{% endblock %}
 {% block content %}
 {% call heading('Reporting studio','Onboarding analytics','Validation activity and published letters, counted when each event actually occurred.') %}
+<a class="btn quiet" href="{{ url_for('hr.centre',view='departments') }}">Department report</a>
 <a class="btn quiet" data-report-link href="{{ url_for('analytics.dashboard',page=page if pages>1 else none,bucket=selected,_anchor='bucket-detail' if selected is not none else none,**nav_query) }}">Refresh</a>
 <a class="btn quiet" href="{{ url_for('analytics.export',fmt='csv',**query) }}">{{ icon('down') }} CSV</a>
 <a class="btn" href="{{ url_for('analytics.export',fmt='xlsx',**query) }}">{{ icon('down') }} Excel report</a>{% endcall %}

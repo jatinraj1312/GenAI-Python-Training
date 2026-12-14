@@ -1,3 +1,4 @@
+import sqlite3
 from datetime import UTC, datetime
 from typing import TypeVar
 
@@ -11,9 +12,11 @@ from flask import (
     session,
     url_for,
 )
-from werkzeug.exceptions import BadRequest
+from werkzeug.exceptions import BadRequest, Gone, NotFound
 
 from .catalog import Batch, select_batches
+from .generation import SERVER_LOG
+from .hr_records import records_in
 
 workspace = Blueprint("workspace", __name__)
 STATES = {"all": "All batches", "review": "Awaiting review", "published": "Published", "corrections": "With invalid rows"}
@@ -77,8 +80,27 @@ def inbox():
         raise BadRequest("Choose All updates or Unread.")
     unread = [b for b in items if b.updated_ns > through]
     rows, page, pages = page_of(unread if view == "unread" else items, 10)
+    mail_updates = {}
+    reminders = {}
+    show_reminders=session.get("hr_reminders")!="hide"
+    today=datetime.now(UTC).date()
+    store = current_app.extensions["jobs"]
+    for batch in rows:
+        if batch.published or show_reminders:
+            try:
+                with store.reading(batch.key, session["owner"]) as job:
+                    if batch.published:
+                        mail_updates[batch.key] = current_app.extensions["delivery"].status(job, batch.key, summary_only=True)
+                    if show_reminders:
+                        employees,_,_=records_in(job,batch.key,running=store.progress(batch.key) is not None)
+                        reminders[batch.key]=sum(bool(r.tasks(today)) for r in employees)
+            except (Gone, NotFound):
+                continue
+            except (OSError, sqlite3.Error):
+                SERVER_LOG.exception("Batch activity temporarily unavailable job=%s", batch.key.hex)
+                mail_updates[batch.key] = {"unavailable":True}
     return render_template("inbox.html", section="Activity inbox", rows=rows, through=through, view=view,
-                           unread=len(unread), page=page, pages=pages)
+                           unread=len(unread), page=page, pages=pages, mail_updates=mail_updates, reminders=reminders)
 
 
 @workspace.post("/activity/read")
@@ -99,7 +121,7 @@ def settings():
         session.update(density=density, inbox_view=view)
         flash("Session preferences saved.")
         return redirect(url_for("workspace.settings"), 303)
-    return render_template("settings.html", section="Session settings")
+    return render_template("settings.html", section="Session settings", mail=current_app.extensions["delivery"].config.public())
 
 
 @workspace.get("/resources")

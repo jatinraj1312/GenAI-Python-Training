@@ -8,8 +8,11 @@ from flask import Flask, jsonify, redirect, render_template, request, session, u
 from flask.sessions import SecureCookieSessionInterface, SessionMixin
 from werkzeug.exceptions import BadRequest, HTTPException, RequestEntityTooLarge
 
+from . import hr_access
+from .hr_templates import TemplateLibrary
 from .jobs import Jobs
 from .letters import TEMPLATE_LIMIT
+from .mailer import mail_environment
 from .reports import PrivateFormatter
 
 
@@ -42,9 +45,12 @@ def create_app(overrides: dict | None = None) -> Flask:
         ACCEPTED_TYPES={s.strip().lower() for s in os.getenv("ACCEPTED_TYPES", "csv,xlsx").split(",")},
         JOB_TTL=int(os.getenv("JOB_TTL_SECONDS", "3600")),
         JOB_CAPACITY=int(os.getenv("MAX_JOBS", "24")),
+        HR_ACCOUNTS_FILE=os.getenv("HR_ACCOUNTS_FILE",""),
+        HR_TEMPLATE_RETENTION_DAYS=int(os.getenv("HR_TEMPLATE_RETENTION_DAYS","30")),
         ANALYTICS_HISTORY_DAYS=int(os.getenv("ANALYTICS_HISTORY_DAYS", "30")),
         JOB_ROOT=os.getenv("JOB_ROOT") or Path(app.instance_path) / "jobs",
         MAX_FORM_PARTS=10, MAX_FORM_MEMORY_SIZE=128 * 1024,
+        **mail_environment(),
     )
     if overrides:
         app.config.update(overrides)
@@ -61,6 +67,13 @@ def create_app(overrides: dict | None = None) -> Flask:
         raise ValueError("ANALYTICS_HISTORY_DAYS must be between 0 and 730.")
     jobs = Jobs(root, cfg["JOB_TTL"], cfg["JOB_CAPACITY"], cfg["ANALYTICS_HISTORY_DAYS"])
     app.extensions["jobs"] = jobs
+    if cfg["HR_ACCOUNTS_FILE"] and len(secret or (overrides or {}).get("SECRET_KEY") or "")<32:
+        raise ValueError("Named workspaces require an explicitly configured stable SECRET_KEY of at least 32 characters.")
+    if not 1<=cfg["HR_TEMPLATE_RETENTION_DAYS"]<=365:
+        raise ValueError("HR_TEMPLATE_RETENTION_DAYS must be between 1 and 365.")
+    hr_access.configure(app)
+    retention=cfg["HR_TEMPLATE_RETENTION_DAYS"]*86400 if cfg["HR_NAMED"] else int(cfg["PERMANENT_SESSION_LIFETIME"].total_seconds())
+    app.extensions["hr_templates"] = TemplateLibrary(root,retention)
     logger = logging.getLogger("onboarding.service")
     if not logger.handlers:
         handler = logging.StreamHandler()
@@ -69,11 +82,15 @@ def create_app(overrides: dict | None = None) -> Flask:
         logger.propagate = False
     logger.setLevel(logging.INFO)
     from .analytics_web import analytics
+    from .delivery import Delivery
+    from .hr_web import hr
     from .routes import web
     from .workspace import workspace
     app.register_blueprint(web)
     app.register_blueprint(workspace)
     app.register_blueprint(analytics)
+    app.register_blueprint(hr)
+    app.extensions["delivery"] = Delivery(app, jobs)
 
     @app.before_request
     def protect():
@@ -82,11 +99,12 @@ def create_app(overrides: dict | None = None) -> Flask:
         jobs.sweep()
         if request.endpoint == "web.health":
             return None
+        admitted = hr_access.establish()
         if "owner" not in session:
             session.permanent = True
             session["owner"] = secrets.token_hex(32)
             session["csrf"] = secrets.token_hex(32)
-        if cfg["ACCESS_PASSWORD"] and not session.get("authenticated") and request.endpoint != "web.login":
+        if not admitted and request.endpoint != "web.login":
             if request.endpoint == "analytics.data":
                 return jsonify(error="Sign in to this workspace before requesting analytics."), 401
             return redirect(url_for("web.login"), 303)
@@ -94,6 +112,7 @@ def create_app(overrides: dict | None = None) -> Flask:
             token = request.form.get("csrf", "")
             if not secrets.compare_digest(session["csrf"].encode(), token.encode()):
                 raise BadRequest("This form expired or could not be verified. Reload and try again.")
+        hr_access.enforce_legacy_scope()
         return None
 
     @app.after_request
@@ -135,5 +154,6 @@ def create_app(overrides: dict | None = None) -> Flask:
     def clean_jobs():
         """Remove expired private jobs from this instance."""
         print(f"Removed {jobs.sweep(force=True)} expired job(s).")
+        app.extensions["hr_templates"].prune()
 
     return app

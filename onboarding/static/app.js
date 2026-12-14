@@ -32,7 +32,9 @@ for (const form of document.querySelectorAll("form[data-confirm],form[data-busy]
     }
     if (form.dataset.confirm && !form.elements.confirmed && typeof dialog.showModal === "function") {
       event.preventDefault();
-      confirmAction(form.dataset.confirm, () => {
+      const email = form.elements.send_mail;
+      const prompt = form.dataset.confirm + (email?.checked ? " Also process the verified email list in the selected workspace mode." : "");
+      confirmAction(prompt, () => {
         const flag = document.createElement("input");
         Object.assign(flag, {type:"hidden", name:"confirmed", value:"yes"});
         form.append(flag);
@@ -126,6 +128,7 @@ document.addEventListener("keydown", event => {
 
 const intake = byId("intake");
 if (intake) {
+  if (intake.dataset.resumeUrl) history.replaceState(history.state, "", intake.dataset.resumeUrl);
   const sheet = byId("sheet"), zone = byId("drop-zone"), fileInput = byId("template-file");
   const editor = byId("editor"), templateStatus = byId("template-status");
   let version = 0, resetting = false;
@@ -136,7 +139,8 @@ if (intake) {
     else if (file && (!file.size || file.size > Number(sheet.dataset.limit))) error = "This spreadsheet is empty or exceeds the size limit.";
     sheet.setCustomValidity(error);
     byId("sheet-error").textContent = error;
-    byId("file-info").textContent = file ? `${file.name} (${(file.size / 1024).toFixed(1)} KiB) ${error ? "" : "selected"}` : "No spreadsheet selected.";
+    byId("file-info").textContent = file ? `${file.name} (${(file.size / 1024).toFixed(1)} KiB) ${error ? "" : "selected"}` :
+      (sheet.required ? "No spreadsheet selected." : "Using the saved roster.");
     byId("remove-sheet").hidden = !file;
   }
   sheet.onchange = showFile;

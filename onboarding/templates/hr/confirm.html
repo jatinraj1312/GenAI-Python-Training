@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block content %}
+<section class="panel focus-card"><p class="kicker">HR workflow</p><h1>Confirm action</h1><p>{{ message }}</p>
+<form class="actions" method="post" action="{{ request.path }}">{{ csrf() }}<input type="hidden" name="confirmed" value="yes">
+{% for k,values in request.form.lists() if k not in ['csrf','confirmed'] %}{% for val in values %}<input type="hidden" name="{{ k }}" value="{{ val }}">{% endfor %}{% endfor %}
+<button class="btn">Confirm</button><a href="{{ url_for('hr.centre') }}">Cancel</a></form></section>{% endblock %}

@@ -32,3 +32,13 @@ def check_template(text: str) -> str:
 def render_letter(checked_template: str, employee: Employee) -> str:
     values = asdict(employee)
     return TOKEN.sub(lambda match: values[match[1]], checked_template)
+
+
+def selected_letter(review: dict, employee: Employee) -> tuple[str,str]:
+    matches = [r for r in review.get("template_rules", []) if
+               (not r["department"] or r["department"].casefold()==employee.department.casefold()) and
+               (not r["role"] or r["role"].casefold()==employee.role.casefold())]
+    if matches:
+        chosen = max(matches,key=lambda r: (bool(r["role"])+bool(r["department"]),bool(r["role"])))
+        return chosen["body"], f"{chosen['name']} v{chosen['version']}"
+    return review["template"], review.get("template_ref") or "Batch letter " + letter_revision(review["template"])[:12]

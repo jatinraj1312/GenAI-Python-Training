@@ -8,7 +8,7 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from .catalog import compact_report
-from .letters import render_letter
+from .letters import render_letter, selected_letter
 from .models import Employee, Validation
 from .reports import REPORTS, PrivateFormatter, save_json, write_summary
 
@@ -21,11 +21,14 @@ def safe_part(text: str) -> str:
     return text.encode("utf-8")[:36].decode("utf-8", "ignore") or "record"
 
 
-def write_document(output: Path, number: int, employee: Employee, letter: str) -> Path:
+def document_path(number: int, employee: Employee) -> Path:
     identity = safe_part(employee.employee_id)
-    folder = output / "employees" / f"r{number}_{identity}_{safe_part(employee.name)}"
-    folder.mkdir()
-    path = folder / f"onboarding_{identity}.txt"
+    return Path("employees") / f"r{number}_{identity}_{safe_part(employee.name)}" / f"onboarding_{identity}.txt"
+
+
+def write_document(output: Path, number: int, employee: Employee, letter: str) -> Path:
+    path = output / document_path(number, employee)
+    path.parent.mkdir()
     with path.open("x", encoding="utf-8", newline="\n") as handle:
         handle.write(letter)
     return path.relative_to(output)
@@ -37,7 +40,7 @@ def build_zip(output: Path, documents: list[dict]) -> None:
             bundle.write(output / rel, rel)
 
 
-def generate(job: Path, job_id: str, filename: str, validation: Validation, template: str) -> dict:
+def generate(job: Path, job_id: str, filename: str, validation: Validation, template: str, *, review=None, progress=None, actor="batch processor") -> dict:
     """Publish a complete manifest atomically; private partial writes are never served."""
     started = time.monotonic()
     with tempfile.TemporaryDirectory(dir=job, prefix="stage_") as stage:
@@ -56,14 +59,17 @@ def generate(job: Path, job_id: str, filename: str, validation: Validation, temp
             logger.info("Started; eligible rows=%d", len(eligible))
             for row in eligible:
                 employee = row.employee()
+                letter, reference = selected_letter(review or {"template":template}, employee)
                 try:
-                    rel = write_document(output, row.number, employee, render_letter(template, employee))
+                    rel = write_document(output, row.number, employee, render_letter(letter, employee))
                 except OSError:
                     failures.append(f"Row {row.number}: document could not be written.")
                     logger.error("Document write failed; row=%d", row.number)
                     SERVER_LOG.exception("Document write failed job=%s row=%d", job_id, row.number)
-                    continue
-                docs.append({"row": row.number, "path": rel.as_posix()})
+                else:
+                    docs.append({"row": row.number, "path": rel.as_posix(), "template_ref": reference})
+                if progress:
+                    progress(len(docs),len(failures))
             report = validation.report()
             save_json(reports / "validation_report.json", report)
             summary = {
@@ -87,7 +93,7 @@ def generate(job: Path, job_id: str, filename: str, validation: Validation, temp
                 SERVER_LOG.exception("Archive creation failed job=%s", job_id)
                 (output / BUNDLE).unlink(missing_ok=True)
                 write_summary(reports, summary)
-            manifest = {"summary": summary, "documents": docs, "bundle": bundled,
+            manifest = {"summary": summary, "documents": docs, "bundle": bundled, "actor":actor,
                         "processing_seconds": round(time.monotonic() - started, 3)}
             save_json(output / "manifest.json", manifest, compact=True)
             save_json(output / "overview.json", compact_report(filename, summary, summary["status"]), compact=True)

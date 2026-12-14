@@ -1,7 +1,8 @@
 {% extends "base.html" %}{% from "ui.html" import discard_form with context %}
 {% block content %}
-{% call heading('Batch ' ~ key.hex[:8],'Batch results',summary.uploaded_filename ~ ' / Download available letters and the processing record.') %}{% if manifest.bundle %}<a class="btn" href="{{ url_for('web.download',key=key,item='bundle') }}">{{ icon('down') }} Download ZIP</a>{% endif %}<a class="btn quiet" href="{{ url_for('web.new_job') }}">New batch</a>{% endcall %}
+{% call heading('Batch ' ~ key.hex[:8],'Batch results',summary.uploaded_filename ~ ' / Download available letters and the processing record.') %}{% if manifest.bundle %}<a class="btn" href="{{ url_for('web.download',key=key,item='bundle') }}">{{ icon('down') }} Download ZIP</a>{% endif %}{% if g.hr_role!='reader' %}<a class="btn quiet" href="{{ url_for('web.new_job') }}">New batch</a>{% endif %}{% endcall %}
 <div class="workflow-strip" aria-label="Batch workflow"><span>01 &nbsp; Prepare</span><span>02 &nbsp; Review</span><strong aria-current="step">03 &nbsp; Download</strong></div>
+<p class="notice">{{ icon('info') }}<span>These are the initial generation results. <a href="{{ url_for('hr.centre',batch=key.hex) }}">Review employees, recover failed rows and download current versions</a>.</span></p>
 <p class="notice {{ 'ok' if summary.status=='complete' else 'warn' }}">{{ icon('check' if summary.status=='complete' else 'info') }}<span><b>{{ summary.status|capitalize }}.</b> {{ summary.generated_documents }} letters written; {{ summary.invalid_records }} invalid rows excluded.</span></p>
 {% for failure in summary.failures %}<p class="notice bad" role="alert">{{ failure }}</p>{% endfor %}
 <section class="metrics" aria-label="Generation outcome">{{ metric('Employees processed',summary.processed_employees,'grid','Eligible rows completed') }}{{ metric('Letters generated',summary.generated_documents,'file','Individual text files','blue') }}{{ metric('Document failures',summary.failed_records,'info','Failed writes, not invalid rows','amber') }}{{ metric('Processing time',manifest.processing_seconds|string ~ ' s','clock','Measured through packaging') }}</section>
@@ -10,4 +11,5 @@
 {{ pager('web.results',page,pages,dict(key=key)) }}</section>
 <aside class="stack"><section class="panel"><p class="kicker">Documentation</p><h2>Reports &amp; logs</h2>{% for report in reports %}<a class="resource" href="{{ url_for('web.download',key=key,item=report) }}">{{ icon('file') }}<span>{{ report }}</span>{{ icon('down') }}</a>{% endfor %}</section>
 <section class="panel"><h2>Retention</h2><p>Download outputs before this job expires. Links require this browser session.</p>{{ discard_form(key) }}</section></aside></div>
+{% if mail_status or email_enabled %}{% include "mail_activity.html" %}{% endif %}
 {% endblock %}

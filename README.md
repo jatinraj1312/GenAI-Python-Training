@@ -10,6 +10,8 @@ Firstfolio is an operations workspace for turning HR spreadsheets into downloada
 
 **Deployment status:** verified locally and configured for Render Free. No public demo URL has been verified yet.
 
+**HR management update:** the [HR implementation report](HR_MANAGEMENT_REPORT.md) covers employee tracking, conflict resolution, versioned templates and letters, named reviewer access, approvals, recovery, audit, reminders and department reports. The existing document studio and its original outputs remain available.
+
 ## Run locally
 
 Use CPython **3.11 or newer**. The tested version and the version selected for hosting are 3.13.17. Run the commands from this project's root directory.
@@ -43,9 +45,47 @@ python -m pip install -r requirements.txt
 python run.py
 ```
 
-Visit **http://127.0.0.1:5000**, or go directly to **http://127.0.0.1:5000/analytics**. Stop the local server with Ctrl+C. This is a loopback-only development server, not a public deployment. No account, external API, database **service**, JavaScript build, or network access is needed after installation. Python's SQLite library manages the local count-only analytics archive.
+Visit **http://127.0.0.1:5000**, or go directly to **http://127.0.0.1:5000/analytics**. Stop the local server with Ctrl+C. This is a loopback-only development server, not a public deployment. Normal document generation and email simulation need no external service after installation. Live email is optional and requires a separately configured SMTP relay.
+
+### Try the HR command centre
+
+1. Start the app using the existing Python commands above. Choose **HR command centre** or open `http://127.0.0.1:5000/hr`. No new dependencies are required.
+2. Upload the synthetic roster using **New batch**. In Review, **Inspect data quality and conflicts** opens the same authoritative batch. Search by employee name, ID, department, role, manager, date or status. Filter by department, joining date, outstanding task or issue severity. Use **Data quality** for per-field corrections and CSV/Excel exports.
+3. Open an employee to correct a draft row, inspect conflicts, or explicitly exclude it without deleting its history. Exact IDs already used by another generated employee in this active workspace block generation until resolved. Matching mailboxes, matching details, or similar names are cautions, not automatic merges. A fresh spreadsheet replacement is authoritative; unchanged Back/Next navigation does not rerun validation.
+4. Open **Templates**, create a named letter containing `{{name}}`, preview it, then choose it in batch Review. Alternatively, apply the current department/role assignments. Both fields matching wins, then role, then department, otherwise the existing batch template. Subsequent library edits or archival do not change the frozen batch letter or its email attachment.
+5. Generate normally. From Results open the HR tracker. A generated letter is **pending review**, not complete. Progress counts three actual steps: validation, document generation and explicit approval. Use **Track this batch** from Review to monitor initial generation counts while it runs.
+6. To approve in a private local demo, **set `ACCESS_PASSWORD` before starting and sign in before creating your batch**. Anonymous owners may prepare and generate in their private session but cannot approve. Named accounts below enable separate manager, assigned reviewer and read-only sessions.
+7. Inspect an employee's current version and confirm approve/reject. Rejection needs a reason. Correcting a rejected letter or restoring an earlier version creates a new pending-review version. Select letters for ZIP download, or select failed rows of one batch to retry them without replacing successful outputs. HR corrections, recovery and restoration do **not** send or resend mail.
+8. **Departments** reports current department counts, actual attempted/successful writes, completion and joining months. Its CSV and Excel exports respect the same filters. **Reminders** lists outstanding work once per employee, with a session visibility preference. **Audit history** provides searchable, filtered, read-only event details.
+
+### Optional named workspaces and roles
+
+Without `HR_ACCOUNTS_FILE`, the original session ownership and optional shared-password login still apply. Named mode is opt-in. For a private Windows demo, provision accounts using the project environment. The tool prompts for passwords without echoing them; only Werkzeug hashes are written.
+
+```powershell
+.\.venv\Scripts\python.exe -m onboarding.hr_accounts_cli --file .\instance\hr-accounts.json --user lead --workspace demo --role admin
+.\.venv\Scripts\python.exe -m onboarding.hr_accounts_cli --file .\instance\hr-accounts.json --user hr --workspace demo --role manager
+.\.venv\Scripts\python.exe -m onboarding.hr_accounts_cli --file .\instance\hr-accounts.json --user review --workspace demo --role reviewer
+.\.venv\Scripts\python.exe -m onboarding.hr_accounts_cli --file .\instance\hr-accounts.json --user observer --workspace demo --role reader
+$env:HR_ACCOUNTS_FILE = (Resolve-Path .\instance\hr-accounts.json).Path
+# Generate ONCE for a new workspace. Retain the same key securely on later starts.
+$env:SECRET_KEY = .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_hex(32))"
+.\.venv\Scripts\python.exe run.py
+```
+
+In Linux, use the activated environment's `python -m onboarding.hr_accounts_cli` and export the same variables. For deployment, use private mounted secret files, a stable signing secret, HTTPS and restricted service-account filesystem permissions. Do not commit the account file or send it to evaluators. `--update` explicitly replaces a provisioned account's password/base policy. Restart after changing that file. Do not casually rotate the signing key or change a workspace identifier: private ownership is derived from both.
+
+- **Admin:** manage templates, employee operations, assignments, approvals, audit, and operational roles for pre-provisioned non-admin accounts **in the same workspace**. Web role changes take effect on the next request.
+- **Manager:** manage the same workspace's batches, templates, employee corrections, reviewer assignments, reviews, retries and reports; no privilege administration.
+- **Reviewer:** can see, preview, export and decide **only explicitly assigned employee rows**. No batch-wide downloads, unrestricted analytics, roster editing, template management, or global audit.
+- **Reader:** read-only access to permitted workspace employee data, documents and reports. Personal preferences and search do not grant any write or approval privilege.
+
+In named mode the named login replaces the shared password gate; there is no shared-password bypass. Legacy private jobs are **not** automatically disclosed to a named workspace. Finish/download those jobs before switching an existing installation, or run the new mode with a different private `JOB_ROOT` and `SESSION_COOKIE_NAME`. Free-hosting storage is still ephemeral; this is not a permanent personnel system.
 
 ## Working in the workspace
+
+- **Back to Prepare** reopens the same batch, not a blank upload form. The file picker stays empty by browser design; the **Saved roster** notice identifies the uploaded data already held by the server. Keep it and continue, edit just the letter, or replace the spreadsheet. Native browser Back from the first Review is supported with JavaScript; the explicit Back/Continue controls work without it. Neither navigation nor opening Results sends email.
+- **Onboarding email** is off by default. When configured, Review lists the actual recipients and exclusions. Generating without the verification checkbox still produces documents only. Results and Activity inbox distinguish simulation, SMTP acceptance, explicit failures, and unknown outcomes. See [email setup](#optional-onboarding-email).
 
 - **Overview** totals only this session's active batches. "Active" means unexpired and not deleted, not necessarily running. Letters generated counts successful writes, including partial batches; published batches counts batches with published reports. The roster-quality chart compares eligible and invalid rows, with blanks listed separately. Its tabs change the scope. The next-step card directs attention to generation failures, pending validation reviews, or available downloads.
 - **Analytics** measures activity over time rather than the current queue. Apply filters, then switch the chart metric in place. **Save this view** remembers one applied range, interval, input format, comparison and metric in the signed session; **Open saved view** restores it and **Forget saved view** removes it. Relative ranges roll forward; custom dates remain fixed. Saving never stores filenames or rows and does not change API defaults. The interval table shows 24 rows per page; the chart, JSON and downloads still span the entire range. Selecting a chart point opens its contributing batches and the matching table page. The metric survives refresh and drill-down. An empty selection shows next steps without loading the chart library.
@@ -92,6 +132,9 @@ onboarding/
   models.py               Employee, Row, Validation and structured validation report
   reader.py               Bounded CSV/XLSX readers and content checks
   validation.py           Row normalization, dates and dataset-wide duplicate detection
+  addresses.py            Validation of a single plain recipient mailbox and exact domains
+  mailer.py               Email policy, MIME rendering, attachment verification and SMTP transport
+  delivery.py             Job-private outbox, background dispatch, attempts and retry safety
   letters.py              Template validation and single-pass substitution
   jobs.py                 Ownership, expiry, generation claims, deletion and cleanup
   generation.py           Safe employee folders, staged files, per-job logging and ZIP
@@ -102,12 +145,17 @@ onboarding/
   analytics.py            UTC windows, event aggregation, aligned comparisons, coverage and KPIs
   analytics_web.py        Shared report pipeline for HTML, JSON, CSV and XLSX
   history.py              Private SQLite archive, schema versioning, retention and coverage boundary
+  hr_*.py                 HR authorization, provisioning, private metadata, templates, employee views,
+                          workflow transitions, exports, audit pagination and HR routes
+  templates/hr/           Command centre, employee/letter review, template library, permissions and audit
   templates/              Shared shell and UI macros; index, library, inbox, settings, resources,
-                          compose, review, results, analytics, confirmation, login and error pages
+                          compose, review, results, email activity, analytics, confirmation,
+                          login and errors; mail/welcome.txt and mail/welcome.html
   static/                 Responsive styles, progressive JS, local SVGs and pinned Chart.js bundle
 sample_data/              sample_employees.csv, sample_template.txt
-tests/                    Processing, jobs, web, analytics, migration and Unix WSGI tests
+tests/                    Processing, jobs, web, analytics, intake revisions, SMTP and Unix WSGI tests
 checks/browser_smoke.py   Repeatable Playwright acceptance test on its own temporary server
+checks/hr_smoke.py        Isolated named manager/reviewer approval, recovery-free revision and ZIP flow
 tools/vendor_chart.py     Reproduce the pinned, integrity-checked Chart.js bundle and license
 requirements.txt          Pinned direct runtime, test and deployment dependencies
 requirements-dev.txt      Optional lint, type and browser-test dependencies
@@ -152,17 +200,24 @@ The UI uses server-rendered HTML, not a separate public REST API. `/healthz` is 
 | Route | Purpose |
 |---|---|
 | `GET /`, `GET /jobs/new`, `POST /jobs` | Session overview (optional `scope=all/review/published`), intake form, multipart validation upload |
+| `GET/POST /jobs/<uuid>/prepare` | Reopen the owner's saved input; a POST carries the current `revision` and optionally a replacement `sheet`, a changed `template`, or explicit `keep_saved=yes` after a rejected replacement |
 | `GET/POST /batches` | Library. Filters: `state=all/review/published/corrections`, `order=recent/oldest/name`, `page`. POST accepts `q` for free-text search. |
 | `GET /activity`, `POST /activity/read` | Latest updates (`view=all/unread`) and mark the session's current updates read |
 | `GET/POST /settings`, `GET /resources`, `GET /samples/<kind>` | Session preferences, documentation, and public-demo samples (`spreadsheet` or `template`) |
 | `GET /jobs/<uuid>`, `POST /jobs/<uuid>/process`, `POST /jobs/<uuid>/discard` | Review (`filter=invalid` optional), confirmed generation, confirmed deletion |
 | `POST /jobs/<uuid>/template` | Save checked `template` text before generation; invalid input returns 422, already-claimed batches return 409 |
+| `POST /email/check`, `POST /jobs/<uuid>/email` | CSRF-protected connection check (no message); confirmed, owner-only `resume`, `retry` or `resend`. Per-row actions require `row` and the displayed `attempt` number. |
 | `GET /jobs/<uuid>/results`, `GET /jobs/<uuid>/download/<item>` | Paginated letters and reports; `item` is a generated row number, allowlisted report name, or `bundle` |
 | `GET/POST /login`, `POST /logout` | Shared-password gate when configured, and session sign-out |
 | `GET /analytics`, `GET /analytics/data`, `GET /analytics/export/csv`, `GET /analytics/export/xlsx` | Filtered dashboard, aggregate JSON, and report attachments |
 | `POST /analytics/saved-view` | CSRF-protected `action=save` or `clear`; accepts the applied report filters plus `metric=records/letters/invalid/batches`. Redirects to the same report. |
+| `GET/POST /hr`, `POST /hr/reminders`, `GET /hr/batches/<uuid>/progress` | Scoped employee search, data quality, departments, action reminders and real initial-generation counts |
+| `GET /hr/employees/<uuid>/<row>`, `POST …/<action>`, `GET …/versions/<version>` | Employee detail, confirmed and permission-checked transitions, historical/current preview and `?download=1` |
+| `POST /hr/selected`, `POST /hr/validation/<fmt>`, `POST /hr/departments/<fmt>` | Selected ZIP or selected failed-row retry; CSV/XLSX issue and department reports |
+| `GET /hr/templates`, `GET/POST /hr/templates/edit`, `GET/POST /hr/templates/<id>`, `POST /hr/batches/<uuid>/template` | Create/preview/update/archive/restore templates; freeze a selection or department/role rules into a draft |
+| `GET/POST /hr/audit`, `GET/POST /hr/permissions` | Scoped event search and pagination; named administrator-only role management |
 
-The HTML analytics page also accepts `metric` and one-based `page`; these do not narrow the JSON or exports. The review forms send an optional `revision` field on letter saves and generation. A mismatch returns HTTP 409 instead of silently publishing or overwriting a different revision. The no-JavaScript confirmation page carries the revision forward. Existing integrations that omit the optional field retain their previous behavior.
+The HTML analytics page also accepts `metric` and one-based `page`; these do not narrow the JSON or exports. Review forms submit the current roster/letter `revision`. A mismatch returns HTTP 409. Legacy document-only submissions may omit it on an original batch; it is required once Prepare changes the inputs and for all email approvals. Unchanged bytes and a matching format reuse the validation snapshot. A replacement parses the new file, reuses unchanged per-row results, and recomputes dataset-wide duplicate IDs. If a replacement cannot be validated, generation is blocked until a correction or an explicit return to the saved roster. Raw uploads are not retained just to populate a file picker.
 
 Analytics parameters: `range=today/7d/30d/365d/custom`; for custom ranges include `start` and `end` as inclusive `YYYY-MM-DD` dates (maximum 730 days, no future dates). `grain=auto/hour/day/week/month/year`, `format=all/csv/xlsx`, `compare=previous/off`; optional zero-based `bucket` selects the drill-down interval. Hourly requests are limited to 14 days and daily requests to 400 days. Use a coarser interval for longer ranges. The API returns `as_of`, `coverage_start`, period totals, KPI comparisons, and buckets containing their actual `[start, end_exclusive)` boundaries. It never includes batch filenames, drill-down keys, or employee fields. Invalid requests return 400; the JSON endpoint returns 401 when sign-in is required and 503 when reporting storage cannot be read. Every response is a fresh snapshot; changes between export and display are identifiable by `as_of`.
 
@@ -170,11 +225,64 @@ Analytics parameters: `range=today/7d/30d/365d/custom`; for custom ranges includ
 
 [.env.example](.env.example) is a reference, **not automatically loaded**. Set values in PowerShell (`$env:MAX_ROWS = '500'`), with Linux `export`, or in the hosting dashboard. Never put secrets in source control.
 
+### Optional onboarding email
+
+**Start safely: simulation on Windows, with no SMTP credentials.** From the project root in PowerShell, with the regular Python environment installed:
+
+```powershell
+$env:EMAIL_ENABLED = 'true'
+$env:EMAIL_DRY_RUN = 'true'
+.\.venv\Scripts\python.exe run.py
+```
+
+In **Session settings → Check email configuration**, simulation makes no network connection. Upload the [synthetic roster](sample_data/sample_employees.csv). Its optional `email` column contains reserved `.invalid` sample addresses. On **Review**, inspect recipients, tick the verification checkbox, and confirm **Generate documents**. In **Results → Email activity**, refresh to see **2 simulated**. No real email is sent. For an automated, controlled relay test run `python -m pytest -q tests/test_mail.py` from the activated environment. It uses a loopback capture server and temporary files.
+
+**Live SMTP:** use a protected deployment, your provider's verified From address, and an organization-approved relay. First test with a roster containing only an address you control. Replace the illustrative host, sender, and domain below with values authorized by your organization; do not use real employee data in a public demo.
+
+```powershell
+$env:EMAIL_ENABLED = 'true'
+$env:EMAIL_DRY_RUN = 'false'
+$env:SMTP_HOST = 'smtp.your-provider.example'
+$env:SMTP_PORT = '587'
+$env:SMTP_SECURITY = 'starttls'
+$env:SMTP_USERNAME = Read-Host 'SMTP username'
+$env:SMTP_PASSWORD = [Net.NetworkCredential]::new('', (Read-Host 'SMTP app password' -AsSecureString)).Password
+$env:SENDER_EMAIL = 'people@your-company.example'
+$env:SENDER_NAME = 'People Operations'
+$env:EMAIL_ALLOWED_DOMAINS = 'your-company.example'
+$env:ACCESS_PASSWORD = [Net.NetworkCredential]::new('', (Read-Host 'Workspace access password' -AsSecureString)).Password
+.\.venv\Scripts\python.exe run.py
+```
+
+For production, set the same values through the hosting secret manager, keep `APP_ENV=production` and a stable `SECRET_KEY`, serve behind HTTPS, and use the documented Gunicorn command. On Linux use `export` instead of `$env:`. Restart after configuration changes. **Check email configuration** verifies TLS, authentication and SMTP readiness, without issuing a mail transaction. The current session must pass this check before approving live sending or recovery. Verify every intended address in Review, opt in, and then confirm generation. `EMAIL_ENABLED=false` and a restart disable dispatch; a simulation batch cannot be promoted to live.
+
+| Variable | Meaning |
+|---|---|
+| `EMAIL_ENABLED`, `EMAIL_DRY_RUN` | Defaults `false`, `true`. Accept `true`/`false`. Invalid settings prevent sending, not document generation. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY` | `starttls` (default, usually 587) or `ssl` (implicit TLS, usually 465); certificate and hostname verification are required. `loopback` is exclusively for a local capture server at `127.0.0.1` or `::1`, without credentials. |
+| `SMTP_USERNAME`, `SMTP_PASSWORD` | Required for a live TLS relay; keep credentials server-side. Do not paste them into chat or Git. |
+| `SENDER_EMAIL`, `SENDER_NAME` | Single verified mailbox and printable display name. Dry run may use the reserved default `onboarding@example.invalid`. |
+| `EMAIL_ALLOWED_DOMAINS` | Comma-separated exact domains, no wildcards. Mandatory in live mode; `ACCESS_PASSWORD` must also be set. Syntax cannot prove a recipient's identity: the operator must verify it. |
+| `EMAIL_ATTACHMENT_LIMIT` | Maximum UTF-8 letter bytes per email; defaults to 1 MiB, configurable up to 10 MiB. Allow for MIME encoding overhead under provider limits. |
+
+Email is **not a seventh required employee field**. The optional column also accepts `Email Address` and `Employee Email`. Missing, malformed, shared or out-of-policy addresses are excluded from email; they do not prevent an otherwise eligible employee from receiving a downloadable document. Invalid employee rows and failed writes are never mailed. Each message contains exactly one text attachment from its own published row; path, size and contents are checked against the approved employee and saved template. The [plain-text](onboarding/templates/mail/welcome.txt) and [HTML](onboarding/templates/mail/welcome.html) bodies are separate, operator-maintained Jinja templates. User-uploaded welcome letters are still literal substitution, never executable templates.
+
+**Outcomes and recovery.** An opted-in job has a private `delivery.sqlite3` inside its expiring job directory. It records row reference, recipient, per-attempt Message-ID, UTC times, status and sanitized reasons. There is no mail history in public analytics or shared ZIPs. Server logs use only job/row/attempt references. The dispatcher has one background thread in the existing single-process deployment; no broker or external worker is required. Explicit generation approval queues email only after publication. An already-published job never queues email again on an ordinary process retry. Pending setup or queued work interrupted by a restart can be resumed explicitly from Results. Merely viewing a page does not dispatch anything.
+
+- **Skipped:** no suitable recipient or published document. **Simulated:** MIME prepared locally; no SMTP contact. **Accepted:** provider acknowledged SMTP DATA; not proof of delivery, reading, or opening.
+- **Failed:** definite rejection, connection failure before submission, or attachment failure. Correct the cause and choose **Retry failed**. There is no blind automatic retry.
+- **Uncertain:** submission may have succeeded but the reply or worker was lost. Check provider logs using the recorded Message-ID, recipient and timestamp before confirming **Manually resend**. SMTP has no exactly-once guarantee in this situation. Confirmed resends create a distinct, audited attempt; stale/double-clicked actions are rejected.
+- A mail failure does not invalidate the document output. Deleting a batch removes its pending work and local delivery history but cannot recall a submitted email. Expiry/restart can interrupt queued work. This is not a permanent enterprise mail audit log.
+
+**Hosting limitation:** [Render Free](https://render.com/docs/free) blocks outbound SMTP on ports 25, 465 and 587. Use simulation there. Live operation requires a host with permitted SMTP egress, provider credentials and your own controlled-recipient verification. No external provider login, real mailbox delivery or bounce/open tracking is claimed.
+
 | Variable | Default | Purpose |
 |---|---|---|
 | `APP_ENV` | `development` | Use `production` behind HTTPS. Debug mode is off. |
 | `SECRET_KEY` | Random per development process | Production requires a stable random secret of at least 32 characters. Rotation invalidates sessions. Render generates one. |
 | `ACCESS_PASSWORD` | Unset locally | Optional shared access gate for manual installations. The supplied Render Blueprint generates a separate strong password for new demos. |
+| `HR_ACCOUNTS_FILE` | Unset | Optional private JSON username mapping. Each entry contains only `workspace`, `role`, and `password_hash`. Requires a stable explicit `SECRET_KEY` of at least 32 characters. |
+| `HR_TEMPLATE_RETENTION_DAYS` | `30` | Named workspace template retention from last change (1–365 days). Legacy libraries use the existing session lifetime. Expiry is recorded when saving. |
 | `SESSION_COOKIE_NAME` | `session` | Keep stable for an existing deployment. Use a distinct name **and** `JOB_ROOT` for side-by-side local previews: browsers do not isolate cookies by port. |
 | `MAX_UPLOAD_MIB`, `MAX_ROWS` | `2`, `500` | Spreadsheet bytes and data rows. The multipart request has a separate bounded allowance for template and form overhead. |
 | `ACCEPTED_TYPES` | `csv,xlsx` | Enable one or both supported formats. Also capped: 64 columns; 256 XLSX parts and 16 MiB declared expanded workbook size. |
@@ -187,7 +295,8 @@ Analytics parameters: `range=today/7d/30d/365d/custom`; for custom ranges includ
 - Downloads check the signed session's random owner against the job before resolving a server-generated artifact. Only allowlisted reports and manifest-listed documents are served. The cookie contains no employee records. POST requests require a CSRF token. Production sets Secure, HttpOnly and SameSite cookies, HSTS, a same-origin content policy and private/no-store responses.
 - Per-job logs contain UTC times, job IDs, counts and failed row numbers, not employee names or full records. Server events go to stderr with redacted traceback locations. On a private host, configure rotation/retention in the service manager. Hosted logs are managed by the provider.
 - Expired jobs are inaccessible on the next access. Routine requests, including health checks, attempt cleanup at most once per minute and defer it if the store is busy. Reporting and explicit maintenance can force a sweep. An idle server does not promise deletion at the exact expiry second. Files locked by ongoing downloads are retried after access is revoked. For maintenance, run `python -m flask --app run clean-jobs` with the same configuration, preferably when not processing jobs.
-- This is a **single-instance, temporary batch processor**, not an HR system of record. A shared password does not provide SSO, per-person roles, regulatory audit guarantees, or encryption at rest. Use synthetic data publicly. For confidential data, require organizational identity, vetted hosting/storage, retention controls, abuse protection and an independent privacy/security review.
+- **Additive HR storage:** a job can have a private `hr.sqlite3` for assignments, decisions, corrective versions, conflict acknowledgments and audit events. Managed letters and revisions use `hr-templates.sqlite3`; optional named role overrides use `hr-permissions.sqlite3` under `JOB_ROOT`. Each has a separate application ID and schema version. They initialize transactionally on first write; old jobs can be inspected without rewriting original TXT files or manifests. No destructive migration or external database is required. Back up `JOB_ROOT`, the signing key and any private identity file before upgrading. Unknown versions or unrelated databases are rejected. Job deletion/expiry removes row-level HR data. Template expiry is enforced on reads and physically pruned on template writes or `clean-jobs`. Role history is private operator-managed metadata, not employee content.
+- This is a **single-instance, temporary batch processor**, not an HR system of record. Named roles are not SSO, immutable compliance logging or encryption at rest. Use synthetic data publicly. Before handling confidential data, arrange vetted hosting/storage, retention controls, abuse protection and independent privacy/security review.
 
 ## Testing and verification
 
@@ -200,7 +309,7 @@ python -m flask --app run routes
 python -m pytest -q -rs
 ```
 
-**Precision patch checks on Windows:** 65 default tests passed. Including the Edge and WebKit workflows: **67 passed, 0 failed, 1 skipped**. The skip is the real Gunicorn startup test, which requires Unix. The Render build is configured to run it; a hosted build has not been verified. Dependency checks, compilation, Ruff, ty and validation against Render's official Blueprint schema passed. See the [engineering results](LAUNCH_REPORT.md#precision-patch) for measurements and verification limits.
+The [HR release report](HR_MANAGEMENT_REPORT.md) records the latest unit, integration, two-engine browser, and production-configuration checks. Previous baselines are in the [launch report](LAUNCH_REPORT.md#precision-patch) and [email/Review report](EMAIL_REVIEW_REPORT.md). SMTP tests use a local capture server and reserved addresses; the real Gunicorn process check requires Unix.
 
 For the development checks, activate the virtual environment and run:
 
@@ -209,7 +318,7 @@ python -m pip install -r requirements-dev.txt
 python -m ruff check onboarding tests checks tools run.py gunicorn.conf.py
 ty check --python .venv onboarding run.py gunicorn.conf.py tools checks
 python -m playwright install chromium
-python -m pytest -q tests checks/browser_smoke.py -rs
+python -m pytest -q tests checks/browser_smoke.py checks/hr_smoke.py -rs
 ```
 
 On Windows with Edge installed, use `$env:BROWSER_CHANNEL = 'msedge'` instead of installing Chromium. To include other engines, install their matching binaries (`python -m playwright install firefox webkit`) and set `BROWSER_ENGINES` to a comma-separated list such as `chromium,firefox,webkit`. The Edge channel option applies only to Chromium. Firefox requires a working desktop Microsoft Visual C++ runtime on Windows. The WebKit test is **not** a substitute for testing native Safari on an Apple device. On Linux CI, Playwright may also need system browser libraries. The browser test starts its own loopback server and uses only pytest temporary storage; development browser tools are not in the production requirements.

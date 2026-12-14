@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-{% call heading('Workspace','Batch library','Find, review, and download your unexpired batches. Results never include another session.') %}<a class="btn" href="{{ url_for('web.new_job') }}">{{ icon('plus') }} New batch</a>{% endcall %}
+{% call heading('Workspace','Batch library','Find, review, and download unexpired batches in your permitted workspace.') %}{% if g.hr_role!='reader' %}<a class="btn" href="{{ url_for('web.new_job') }}">{{ icon('plus') }} New batch</a>{% endif %}{% endcall %}
 <section class="panel"><form class="filters" method="post" action="{{ url_for('workspace.library') }}">{{ csrf() }}
 <label class="grow">Search<input type="search" name="q" maxlength="160" placeholder="Filename, batch ID, or status" value="{{ q }}"></label>
 <label>Filter<select name="state">{% for key,text in states.items() %}<option value="{{ key }}" {% if state==key %}selected{% endif %}>{{ text }}</option>{% endfor %}</select></label>

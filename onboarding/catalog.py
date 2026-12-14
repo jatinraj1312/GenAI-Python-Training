@@ -40,14 +40,15 @@ class Batch:
         published = job / "published"
         folder = published if published.is_dir() else job
         index = folder / "overview.json"
-        if index.is_file():
+        try:
             data = load_json(index)
-        elif folder == published:
-            summary = load_json(folder / "manifest.json")["summary"]
-            data = compact_report(summary["uploaded_filename"], summary, summary["status"])
-        else:
-            review = load_json(job / "review.json")
-            data = compact_report(review["filename"], Validation.restore(review["validation"]).report(), "review")
+        except FileNotFoundError:
+            if folder == published:
+                summary = load_json(folder / "manifest.json")["summary"]
+                data = compact_report(summary["uploaded_filename"], summary, summary["status"])
+            else:
+                review = load_json(job / "review.json")
+                data = compact_report(review["filename"], Validation.restore(review["validation"]).report(), "review")
         # Older jobs have no projection. Use the same event timestamps in either format.
         event = published / "manifest.json" if folder == published else job / "owner"
         claim = job / "generation.claim"
